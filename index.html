@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -25,6 +25,7 @@
     </a>
     <div class="topbar-actions">
       <a class="back" href="supplier.html">بيع معانا</a>
+      <a class="back" href="login.html">دخول</a>
       <a class="back" href="account.html">حسابي</a>
       <button id="cart-btn" class="cart-btn" type="button" aria-label="السلة">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -52,6 +53,7 @@
         <h2>المنتجات</h2>
         <p id="products-note" class="muted"></p>
       </div>
+      <p class="auth-hint">عندك حساب؟ <a href="login.html">ادخل</a> وتابع طلباتك، أو <a href="signup.html">اعمل حساب جديد</a> في دقيقة.</p>
       <div id="cat-bar" class="chips" hidden></div>
       <div id="grid" class="grid" aria-busy="true">
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
@@ -190,6 +192,6 @@
 </div>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

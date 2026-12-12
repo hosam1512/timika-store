@@ -407,3 +407,6 @@ th{font-size:.75rem;color:var(--ink-soft);font-weight:600}
 }
 .order-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .order-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: .85rem; color: #6b645c; }
+.auth-hint { margin: -4px 0 14px; font-size: .88rem; color: #6b645c; }
+.auth-hint a { color: #1f1d1a; text-decoration: underline; text-underline-offset: 3px; }
+.linkish.danger { color: #b3352b; }

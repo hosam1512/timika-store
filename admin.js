@@ -91,7 +91,8 @@ const views = {
           ).join("") +
           `</select>` +
           (o.is_priority ? ' <span class="badge priority">مدفوع مقدماً</span>' : ' <span class="badge cod">عند الاستلام</span>'),
-        new Date(o.created_at).toLocaleDateString("ar-EG"),
+        new Date(o.created_at).toLocaleDateString("ar-EG") +
+          `<br><button class="linkish danger" data-del-order="${o.id}" data-no="${escapeHtml(o.order_no)}">حذف</button>`,
       ]),
       "مفيش طلبات لسه."
     );
@@ -229,6 +230,17 @@ function wireTab(tab) {
       if (error) { alert("تعذر تغيير الحالة: " + error.message); return; }
       sel.classList.add("saved");
       setTimeout(() => sel.classList.remove("saved"), 1200);
+    });
+  });
+
+  wrap.querySelectorAll("[data-del-order]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const no = b.dataset.no;
+      if (!confirm(`تحذف الطلب ${no} نهائي؟ مش هينفع ترجعه.`)) return;
+      const client = await getDb();
+      const { error } = await client.from("orders").delete().eq("id", b.dataset.delOrder);
+      if (error) { alert("تعذر الحذف: " + error.message); return; }
+      b.closest("tr").remove();
     });
   });
 
