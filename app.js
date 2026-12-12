@@ -189,7 +189,7 @@ function openProduct(id) {
 }
 
 /* ---------- payment ---------- */
-const methodLabels = { vodafone: "فودافون كاش", instapay: "انستاباي", bank: "تحويل بنكي" };
+const methodLabels = { vodafone: "فودافون كاش", instapay: "انستاباي", cod: "الدفع عند الاستلام" };
 let payInfo = {};
 
 function currentMethod() {
@@ -199,6 +199,8 @@ function currentMethod() {
 
 function renderPayNumber() {
   const m = currentMethod();
+  const cod = m === "cod";
+  el("prepaid-box").hidden = cod;
   const v = payInfo[m];
   el("pay-number").textContent = v || "هيتحدد لما نكلمك";
 }
@@ -283,7 +285,7 @@ el("order-form").addEventListener("submit", async (e) => {
   const fd = new FormData(form);
   const method = currentMethod();
   const proofFile = el("proof").files[0];
-  if (!proofFile) {
+  if (method !== "cod" && !proofFile) {
     errBox.textContent = "لازم ترفع صورة التحويل عشان نقدر نأكد الطلب.";
     errBox.hidden = false;
     return;
@@ -310,15 +312,17 @@ el("order-form").addEventListener("submit", async (e) => {
   try {
     if (configured) {
       const client = await getDb();
-      const ext = (proofFile.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
-      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const { error: upErr } = await client.storage.from("payment-proofs").upload(path, proofFile, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: proofFile.type || "image/jpeg",
-      });
-      if (upErr) throw upErr;
-      order.proof_path = path;
+      if (proofFile) {
+        const ext = (proofFile.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const { error: upErr } = await client.storage.from("payment-proofs").upload(path, proofFile, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: proofFile.type || "image/jpeg",
+        });
+        if (upErr) throw upErr;
+        order.proof_path = path;
+      }
       const { error } = await client.from("orders").insert(order);
       if (error) throw error;
     } else {

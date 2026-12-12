@@ -118,16 +118,21 @@
       </label>
       <fieldset class="fieldset">
         <legend>طريقة الدفع</legend>
+        <p class="muted small" style="margin:0 0 8px">الدفع المقدم أولاً، والدفع عند الاستلام اختياري.</p>
         <div class="methods">
           <label class="method"><input type="radio" name="method" value="vodafone" checked> فودافون كاش</label>
           <label class="method"><input type="radio" name="method" value="instapay"> انستاباي</label>
-          <label class="method"><input type="radio" name="method" value="bank"> تحويل بنكي</label>
         </div>
-        <p class="pay-to">حوّل على: <strong id="pay-number" dir="ltr">—</strong></p>
-        <label>صورة التحويل
-          <input id="proof" name="proof" type="file" accept="image/*" required>
-        </label>
-        <p class="muted small" id="proof-hint">ارفع صورة التحويل عشان نأكد طلبك.</p>
+        <div id="prepaid-box">
+          <p class="pay-to">حوّل على: <strong id="pay-number" dir="ltr">—</strong></p>
+          <label>صورة التحويل
+            <input id="proof" name="proof" type="file" accept="image/*">
+          </label>
+          <p class="muted small" id="proof-hint">ارفع صورة التحويل عشان نأكد طلبك.</p>
+        </div>
+        <div class="cod-row">
+          <label class="method"><input type="radio" name="method" value="cod"> الدفع عند الاستلام</label>
+        </div>
       </fieldset>
 
       <p id="form-error" class="form-error" hidden></p>
