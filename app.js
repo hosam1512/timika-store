@@ -188,6 +188,39 @@ function openProduct(id) {
   openPanel(el("product"));
 }
 
+/* ---------- payment ---------- */
+const methodLabels = { vodafone: "فودافون كاش", instapay: "انستاباي", bank: "تحويل بنكي" };
+let payInfo = {};
+
+function currentMethod() {
+  const r = document.querySelector('input[name="method"]:checked');
+  return r ? r.value : "vodafone";
+}
+
+function renderPayNumber() {
+  const m = currentMethod();
+  const v = payInfo[m];
+  el("pay-number").textContent = v || "هيتحدد لما نكلمك";
+}
+
+async function loadSettings() {
+  if (!configured) return;
+  try {
+    const client = await getDb();
+    const { data } = await client.from("settings").select("vodafone,instapay,bank").limit(1);
+    if (data && data[0]) {
+      payInfo = data[0];
+      renderPayNumber();
+    }
+  } catch (err) {
+    console.warn("تعذر تحميل بيانات الدفع:", err);
+  }
+}
+
+document.querySelectorAll('input[name="method"]').forEach((r) => {
+  r.addEventListener("change", renderPayNumber);
+});
+
 /* ---------- panels ---------- */
 const overlay = el("overlay");
 function openPanel(node) {
@@ -248,6 +281,13 @@ el("order-form").addEventListener("submit", async (e) => {
   if (!lines.length) return;
 
   const fd = new FormData(form);
+  const method = currentMethod();
+  const proofFile = el("proof").files[0];
+  if (!proofFile) {
+    errBox.textContent = "لازم ترفع صورة التحويل عشان نقدر نأكد الطلب.";
+    errBox.hidden = false;
+    return;
+  }
   const order = {
     order_no: newOrderNo(),
     customer_name: String(fd.get("customer_name") || "").trim(),
@@ -259,6 +299,7 @@ el("order-form").addEventListener("submit", async (e) => {
       id: l.id, name: l.name_ar, price: l.price, qty: l.qty,
     })),
     total: cartTotal(),
+    method: methodLabels[method],
     status: "new",
   };
 
@@ -269,6 +310,15 @@ el("order-form").addEventListener("submit", async (e) => {
   try {
     if (configured) {
       const client = await getDb();
+      const ext = (proofFile.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: upErr } = await client.storage.from("payment-proofs").upload(path, proofFile, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: proofFile.type || "image/jpeg",
+      });
+      if (upErr) throw upErr;
+      order.proof_path = path;
       const { error } = await client.from("orders").insert(order);
       if (error) throw error;
     } else {
@@ -300,6 +350,7 @@ el("year").textContent = new Date().getFullYear();
 if (!configured) el("demo-banner").hidden = false;
 
 renderCart();
+loadSettings();
 loadProducts()
   .then((list) => {
     products = list;

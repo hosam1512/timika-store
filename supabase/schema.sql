@@ -171,3 +171,50 @@ grant insert on public.supplier_products to anon;
 grant select, update on public.supplier_products to authenticated;
 
 grant select on public.admins to authenticated;
+
+-- ============ إضافات: التكلفة، طرق الدفع، وإيصالات التحويل ============
+
+-- سعر التكلفة عشان المكسب يبان
+alter table public.products add column if not exists cost numeric(10,2) not null default 0;
+
+-- طريقة الدفع وإيصال التحويل على الطلب
+alter table public.orders add column if not exists method text;
+alter table public.orders add column if not exists proof_path text;
+
+-- بيانات الدفع اللي بتظهر للعميل (صف واحد بس)
+create table if not exists public.settings (
+  id        integer primary key default 1 check (id = 1),
+  vodafone  text,
+  instapay  text,
+  bank      text
+);
+insert into public.settings (id) values (1) on conflict (id) do nothing;
+
+alter table public.settings enable row level security;
+
+drop policy if exists "settings are public to read" on public.settings;
+create policy "settings are public to read" on public.settings
+  for select to anon, authenticated using (true);
+
+drop policy if exists "admin updates settings" on public.settings;
+create policy "admin updates settings" on public.settings
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+
+grant select on public.settings to anon;
+grant select, update on public.settings to authenticated;
+
+-- ============ إيصالات التحويل ============
+-- البكت خاص: الزائر يقدر يرفع صورة، ومحدش يقدر يقراها غير الإدارة.
+insert into storage.buckets (id, name, public)
+values ('payment-proofs', 'payment-proofs', false)
+on conflict (id) do nothing;
+
+drop policy if exists "anon can upload a proof" on storage.objects;
+create policy "anon can upload a proof" on storage.objects
+  for insert to anon, authenticated
+  with check (bucket_id = 'payment-proofs');
+
+drop policy if exists "admin can read proofs" on storage.objects;
+create policy "admin can read proofs" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'payment-proofs' and public.is_admin());

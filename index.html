@@ -116,6 +116,20 @@
       <label>ملاحظات (اختياري)
         <input name="notes" type="text" placeholder="أي حاجة تحب نقولها للمندوب">
       </label>
+      <fieldset class="fieldset">
+        <legend>طريقة الدفع</legend>
+        <div class="methods">
+          <label class="method"><input type="radio" name="method" value="vodafone" checked> فودافون كاش</label>
+          <label class="method"><input type="radio" name="method" value="instapay"> انستاباي</label>
+          <label class="method"><input type="radio" name="method" value="bank"> تحويل بنكي</label>
+        </div>
+        <p class="pay-to">حوّل على: <strong id="pay-number" dir="ltr">—</strong></p>
+        <label>صورة التحويل
+          <input id="proof" name="proof" type="file" accept="image/*" required>
+        </label>
+        <p class="muted small" id="proof-hint">ارفع صورة التحويل عشان نأكد طلبك.</p>
+      </fieldset>
+
       <p id="form-error" class="form-error" hidden></p>
       <button id="submit-order" class="btn primary" type="submit">تأكيد الطلب</button>
       <p class="muted small center">الدفع عند الاستلام. مش هيتخصم منك حاجة دلوقتي.</p>

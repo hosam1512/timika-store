@@ -32,24 +32,55 @@ const views = {
     const client = await getDb();
     const { data, error } = await client
       .from("orders")
-      .select("order_no,customer_name,phone,city,address,items,total,status,created_at")
+      .select("id,order_no,customer_name,phone,city,address,items,total,status,method,proof_path,created_at")
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw error;
     return table(
-      ["رقم الطلب", "العميل", "الموبايل", "المحافظة", "المنتجات", "الإجمالي", "الحالة", "التاريخ"],
+      ["رقم الطلب", "العميل", "الموبايل", "المنتجات", "الإجمالي", "الدفع", "الحالة", "التاريخ"],
       (data || []).map((o) => [
         `<strong>${escapeHtml(o.order_no)}</strong>`,
-        escapeHtml(o.customer_name) + `<br><span class="muted small">${escapeHtml(o.address)}</span>`,
+        escapeHtml(o.customer_name) + `<br><span class="muted small">${escapeHtml(o.city || "")} · ${escapeHtml(o.address)}</span>`,
         `<a href="tel:${escapeHtml(o.phone)}" dir="ltr">${escapeHtml(o.phone)}</a>`,
-        escapeHtml(o.city || "—"),
         (Array.isArray(o.items) ? o.items : []).map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join("<br>"),
         price(o.total),
+        escapeHtml(o.method || "—") +
+          (o.proof_path
+            ? `<br><button class="linkish" data-proof="${escapeHtml(o.proof_path)}">الإيصال</button>`
+            : ""),
         `<span class="badge ${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>`,
         new Date(o.created_at).toLocaleDateString("ar-EG"),
       ]),
       "مفيش طلبات لسه."
     );
+  },
+
+  async products() {
+    const client = await getDb();
+    const { data, error } = await client
+      .from("products")
+      .select("id,name_ar,price,cost,image_url,active")
+      .order("sort_order", { ascending: true })
+      .limit(100);
+    if (error) throw error;
+    const rows = (data || []).map((p) => [
+      escapeHtml(p.name_ar),
+      price(p.cost),
+      price(p.price),
+      price(p.price - p.cost),
+      `<button class="linkish" data-edit="${p.id}">تعديل</button>`,
+    ]);
+    return `
+      <div class="admin-actions">
+        <button class="btn" type="button" id="add-product">إضافة منتج</button>
+        <label class="btn file-btn">استيراد CSV
+          <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
+        </label>
+        <span id="csv-result" class="muted small"></span>
+      </div>
+      <p class="muted small">الملف: الأعمدة name, price, cost, category, image — سطر لكل منتج.</p>
+      ${table(["المنتج", "التكلفة", "السعر", "المكسب", ""], rows, "مفيش منتجات.")}
+      <div id="product-form-wrap"></div>`;
   },
 
   async suppliers() {
@@ -75,7 +106,7 @@ const views = {
     );
   },
 
-  async products() {
+  async supplierProducts() {
     const client = await getDb();
     const { data, error } = await client
       .from("supplier_products")
@@ -95,6 +126,27 @@ const views = {
       "مفيش منتجات موردين لسه."
     );
   },
+
+  async settings() {
+    const client = await getDb();
+    const { data, error } = await client.from("settings").select("*").limit(1);
+    if (error) throw error;
+    const s = (data && data[0]) || {};
+    return `
+      <form id="settings-form" class="form" style="max-width:520px">
+        <label>فودافون كاش
+          <input name="vodafone" dir="ltr" value="${escapeHtml(s.vodafone || "")}" placeholder="01xxxxxxxxx">
+        </label>
+        <label>انستاباي
+          <input name="instapay" dir="ltr" value="${escapeHtml(s.instapay || "")}" placeholder="name@instapay">
+        </label>
+        <label>تحويل بنكي
+          <input name="bank" value="${escapeHtml(s.bank || "")}" placeholder="اسم البنك — رقم الحساب — اسم صاحب الحساب">
+        </label>
+        <button class="btn primary" type="submit">حفظ</button>
+        <p id="settings-msg" class="muted small" hidden></p>
+      </form>`;
+  },
 };
 
 async function renderTab(tab) {
@@ -104,10 +156,137 @@ async function renderTab(tab) {
   wrap.innerHTML = '<p class="empty">بيتحمّل…</p>';
   try {
     wrap.innerHTML = await views[tab]();
+    wireTab(tab);
   } catch (err) {
     console.error(err);
     wrap.innerHTML = `<p class="empty">تعذر التحميل: ${escapeHtml(err.message || "خطأ")}</p>`;
   }
+}
+
+function wireTab(tab) {
+  const wrap = el("table-wrap");
+
+  wrap.querySelectorAll("[data-proof]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const client = await getDb();
+      const { data, error } = await client.storage.from("payment-proofs").createSignedUrl(b.dataset.proof, 120);
+      if (error) { alert("تعذر فتح الإيصال: " + error.message); return; }
+      window.open(data.signedUrl, "_blank");
+    });
+  });
+
+  if (tab === "products") {
+    wrap.querySelectorAll("[data-edit]").forEach((b) => {
+      b.addEventListener("click", () => openProductForm(b.dataset.edit));
+    });
+    el("add-product").addEventListener("click", () => openProductForm(null));
+    el("csv-input").addEventListener("change", importCsv);
+  }
+
+  if (tab === "settings") {
+    el("settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const client = await getDb();
+      const payload = {
+        vodafone: f.vodafone.value.trim() || null,
+        instapay: f.instapay.value.trim() || null,
+        bank: f.bank.value.trim() || null,
+      };
+      const { error } = await client.from("settings").update(payload).eq("id", 1);
+      const msg = el("settings-msg");
+      msg.hidden = false;
+      msg.textContent = error ? "تعذر الحفظ: " + error.message : "اتحفظ.";
+    });
+  }
+}
+
+async function openProductForm(id) {
+  const client = await getDb();
+  let p = { name_ar: "", price: "", cost: "", image_url: "", active: true };
+  if (id) {
+    const { data } = await client.from("products").select("*").eq("id", id).single();
+    if (data) p = data;
+  }
+  const wrap = el("product-form-wrap");
+  wrap.innerHTML = `
+    <form id="product-form" class="form" style="max-width:520px;margin-top:18px">
+      <h3 style="margin:0;font-size:.95rem">${id ? "تعديل منتج" : "منتج جديد"}</h3>
+      <label>اسم المنتج<input name="name_ar" value="${escapeHtml(p.name_ar)}" required></label>
+      <label>الوصف<input name="description_ar" value="${escapeHtml(p.description_ar || "")}"></label>
+      <div class="two">
+        <label>التكلفة (ج.م)<input name="cost" type="number" min="0" step="1" value="${p.cost ?? ""}"></label>
+        <label>سعر البيع (ج.م)<input name="price" type="number" min="0" step="1" value="${p.price ?? ""}" required></label>
+      </div>
+      <label>لينك الصورة<input name="image_url" dir="ltr" value="${escapeHtml(p.image_url || "")}"></label>
+      <div style="display:flex;gap:8px">
+        <button class="btn primary" type="submit">حفظ</button>
+        ${id ? '<button class="btn" type="button" id="del-product">حذف</button>' : ""}
+        <button class="btn" type="button" id="cancel-product">إلغاء</button>
+      </div>
+      <p id="product-msg" class="muted small" hidden></p>
+    </form>`;
+
+  el("cancel-product").addEventListener("click", () => { wrap.innerHTML = ""; });
+  if (id) {
+    el("del-product").addEventListener("click", async () => {
+      if (!confirm("تحذف المنتج ده؟")) return;
+      const { error } = await client.from("products").delete().eq("id", id);
+      if (error) { alert("تعذر الحذف: " + error.message); return; }
+      renderTab("products");
+    });
+  }
+  el("product-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const payload = {
+      name_ar: f.name_ar.value.trim(),
+      description_ar: f.description_ar.value.trim() || null,
+      cost: Number(f.cost.value) || 0,
+      price: Number(f.price.value) || 0,
+      image_url: f.image_url.value.trim() || null,
+      active: true,
+    };
+    const q = id
+      ? client.from("products").update(payload).eq("id", id)
+      : client.from("products").insert(payload);
+    const { error } = await q;
+    const msg = el("product-msg");
+    msg.hidden = false;
+    if (error) { msg.textContent = "تعذر الحفظ: " + error.message; return; }
+    renderTab("products");
+  });
+}
+
+async function importCsv(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const out = el("csv-result");
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) { out.textContent = "الملف فاضي."; return; }
+
+  const header = lines[0].toLowerCase();
+  const hasHeader = /name|price|cost/.test(header);
+  const rows = (hasHeader ? lines.slice(1) : lines).map((line) => {
+    const cells = line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""));
+    return {
+      name_ar: cells[0],
+      price: Number(cells[1]) || 0,
+      cost: Number(cells[2]) || 0,
+      description_ar: cells[3] || null,
+      image_url: cells[4] || null,
+      active: true,
+    };
+  }).filter((r) => r.name_ar && r.price > 0);
+
+  if (!rows.length) { out.textContent = "مفيش صفوف صالحة. تأكد إن أول عمود اسم المنتج والتاني السعر."; return; }
+
+  const client = await getDb();
+  const { error } = await client.from("products").insert(rows);
+  if (error) { out.textContent = "تعذر الاستيراد: " + error.message; return; }
+  out.textContent = `اتضاف ${rows.length} منتج.`;
+  renderTab("products");
 }
 
 function showPanel(id) {
