@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -71,6 +71,15 @@
   <div class="wrap">
     <p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p>
     <p class="muted small">أي إعادة نشر للمحتوى أو المنتجات لازم تكون بذكر المصدر.</p>
+    <div class="terms">
+      <h3>الشروط والأحكام</h3>
+      <ul>
+        <li>الطلبات المدفوعة مقدماً بتتنفذ الأول، والدفع عند الاستلام بيتنفذ بعده.</li>
+        <li>الدفع عند الاستلام عليه رسوم ٣٪ من قيمة الطلب، بحد أدنى ١٠ جنيه وأقصى ٥٠ جنيه، وبتتضاف على الإجمالي قبل التأكيد.</li>
+        <li>الاستبدال أو الاسترجاع خلال ١٤ يوم من الاستلام، ومصاريف شحن الإرجاع على العميل، إلا لو المنتج فيه عيب.</li>
+        <li>لو المنتج فيه عيب، بنستبدله أو نرجع فلوسه كاملة، والشحن علينا.</li>
+      </ul>
+    </div>
   </div>
 </footer>
 
@@ -135,6 +144,12 @@
         </div>
       </fieldset>
 
+      <div class="summary">
+        <div class="row"><span>إجمالي المنتجات</span><strong id="sum-subtotal">0 ج.م</strong></div>
+        <div class="row" id="cod-line" hidden><span>رسوم الدفع عند الاستلام (٣٪، بحد أدنى ١٠ وأقصى ٥٠ ج.م)</span><strong id="sum-cod">0 ج.م</strong></div>
+        <div class="row total-row"><span>المطلوب دفعه</span><strong id="sum-total">0 ج.م</strong></div>
+      </div>
+
       <p id="form-error" class="form-error" hidden></p>
       <button id="submit-order" class="btn primary" type="submit">تأكيد الطلب</button>
       <p class="muted small center">الدفع عند الاستلام. مش هيتخصم منك حاجة دلوقتي.</p>
@@ -169,6 +184,6 @@
 </div>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

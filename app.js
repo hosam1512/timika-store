@@ -197,12 +197,27 @@ function currentMethod() {
   return r ? r.value : "vodafone";
 }
 
+function codFee(subtotal) {
+  const raw = Math.round(subtotal * 0.03);
+  return Math.min(50, Math.max(10, raw));
+}
+
 function renderPayNumber() {
   const m = currentMethod();
   const cod = m === "cod";
   el("prepaid-box").hidden = cod;
   const v = payInfo[m];
   el("pay-number").textContent = v || "هيتحدد لما نكلمك";
+  renderSummary();
+}
+
+function renderSummary() {
+  const sub = cartTotal();
+  const fee = currentMethod() === "cod" ? codFee(sub) : 0;
+  el("sum-subtotal").textContent = price(sub);
+  el("cod-line").hidden = fee === 0;
+  el("sum-cod").textContent = price(fee);
+  el("sum-total").textContent = price(sub + fee);
 }
 
 async function loadSettings() {
@@ -259,6 +274,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel
 el("checkout-btn").addEventListener("click", () => {
   el("cart").classList.remove("open");
   el("cart").setAttribute("aria-hidden", "true");
+  renderSummary();
   openPanel(el("checkout"));
 });
 
@@ -302,6 +318,9 @@ el("order-form").addEventListener("submit", async (e) => {
     })),
     total: cartTotal(),
     method: methodLabels[method],
+    cod_fee: method === "cod" ? codFee(cartTotal()) : 0,
+    total: cartTotal() + (method === "cod" ? codFee(cartTotal()) : 0),
+    is_priority: method !== "cod",
     status: "new",
   };
 

@@ -32,7 +32,7 @@ const views = {
     const client = await getDb();
     const { data, error } = await client
       .from("orders")
-      .select("id,order_no,customer_name,phone,city,address,items,total,status,method,proof_path,created_at")
+      .select("id,order_no,customer_name,phone,city,address,items,total,status,method,proof_path,is_priority,cod_fee,created_at")
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw error;
@@ -43,12 +43,13 @@ const views = {
         escapeHtml(o.customer_name) + `<br><span class="muted small">${escapeHtml(o.city || "")} · ${escapeHtml(o.address)}</span>`,
         `<a href="tel:${escapeHtml(o.phone)}" dir="ltr">${escapeHtml(o.phone)}</a>`,
         (Array.isArray(o.items) ? o.items : []).map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join("<br>"),
-        price(o.total),
+        price(o.total) + (Number(o.cod_fee) > 0 ? `<br><span class="muted small">منها ${price(o.cod_fee)} رسوم</span>` : ""),
         escapeHtml(o.method || "—") +
           (o.proof_path
             ? `<br><button class="linkish" data-proof="${escapeHtml(o.proof_path)}">الإيصال</button>`
             : ""),
-        `<span class="badge ${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>`,
+        `<span class="badge ${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>` +
+          (o.is_priority ? ' <span class="badge priority">مدفوع مقدماً</span>' : ' <span class="badge cod">عند الاستلام</span>'),
         new Date(o.created_at).toLocaleDateString("ar-EG"),
       ]),
       "مفيش طلبات لسه."
