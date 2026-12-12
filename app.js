@@ -210,6 +210,9 @@ function renderPayNumber() {
   el("prepaid-box").hidden = cod;
   const v = payInfo[m];
   el("pay-number").textContent = v || "هيتحدد لما نكلمك";
+  el("pay-note").textContent = cod
+    ? "هتدفع للمندوب عند الاستلام، ومصاريف الخدمة بتتضاف على الإجمالي فوق."
+    : "حوّل المبلغ على الرقم اللي فوق، وارفع صورة التحويل، وطلبك بيتنفذ الأول.";
   renderSummary();
 }
 
