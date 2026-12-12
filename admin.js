@@ -69,7 +69,7 @@ const views = {
     const client = await getDb();
     const { data, error } = await client
       .from("orders")
-      .select("id,order_no,customer_name,phone,city,address,items,total,status,method,proof_path,is_priority,cod_fee,created_at")
+      .select("id,order_no,customer_name,phone,email,city,address,items,total,status,method,proof_path,is_priority,cod_fee,created_at")
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw error;
@@ -77,7 +77,8 @@ const views = {
       ["رقم الطلب", "العميل", "الموبايل", "المنتجات", "الإجمالي", "الدفع", "الحالة", "التاريخ"],
       (data || []).map((o) => [
         `<strong>${escapeHtml(o.order_no)}</strong>`,
-        escapeHtml(o.customer_name) + `<br><span class="muted small">${escapeHtml(o.city || "")} · ${escapeHtml(o.address)}</span>`,
+        escapeHtml(o.customer_name) + `<br><span class="muted small">${escapeHtml(o.city || "")} · ${escapeHtml(o.address)}</span>` +
+          (o.email ? `<br><a class="muted small" href="mailto:${escapeHtml(o.email)}" dir="ltr">${escapeHtml(o.email)}</a>` : ""),
         `<a href="tel:${escapeHtml(o.phone)}" dir="ltr">${escapeHtml(o.phone)}</a>`,
         (Array.isArray(o.items) ? o.items : []).map((i) => `${escapeHtml(i.name)} × ${i.qty}`).join("<br>"),
         price(o.total) + (Number(o.cod_fee) > 0 ? `<br><span class="muted small">منها ${price(o.cod_fee)} رسوم</span>` : ""),
@@ -138,6 +139,44 @@ const views = {
         <pre id="import-log" class="import-log" hidden></pre>
       </div>
       <div id="product-form-wrap"></div>`;
+  },
+
+  async customers() {
+    const client = await getDb();
+    const { data, error } = await client
+      .from("orders")
+      .select("customer_name,phone,email,total,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    const map = new Map();
+    for (const o of data || []) {
+      const key = (o.email || "").toLowerCase() || o.phone || o.customer_name;
+      if (!key) continue;
+      const row = map.get(key) || {
+        name: o.customer_name, phone: o.phone, email: o.email || "",
+        orders: 0, total: 0, first: o.created_at, last: o.created_at,
+      };
+      row.orders += 1;
+      row.total += Number(o.total) || 0;
+      if (new Date(o.created_at) > new Date(row.last)) row.last = o.created_at;
+      if (new Date(o.created_at) < new Date(row.first)) row.first = o.created_at;
+      if (!row.email && o.email) row.email = o.email;
+      map.set(key, row);
+    }
+    const rows = [...map.values()].sort((a, b) => new Date(b.last) - new Date(a.last)).map((c) => [
+      `<strong>${escapeHtml(c.name)}</strong>${c.email ? `<br><a class="muted small" href="mailto:${escapeHtml(c.email)}" dir="ltr">${escapeHtml(c.email)}</a>` : '<br><span class="muted small">بدون إيميل</span>'}`,
+      `<a href="tel:${escapeHtml(c.phone)}" dir="ltr">${escapeHtml(c.phone)}</a>`,
+      String(c.orders),
+      price(c.total),
+      new Date(c.first).toLocaleDateString("ar-EG"),
+      new Date(c.last).toLocaleDateString("ar-EG"),
+    ]);
+    return table(
+      ["العميل", "الموبايل", "عدد الطلبات", "إجمالي الشراء", "أول طلب", "آخر طلب"],
+      rows,
+      "مفيش عملاء لسه."
+    );
   },
 
   async suppliers() {

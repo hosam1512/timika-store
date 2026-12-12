@@ -380,6 +380,7 @@ el("order-form").addEventListener("submit", async (e) => {
     order_no: newOrderNo(),
     customer_name: String(fd.get("customer_name") || "").trim(),
     phone: String(fd.get("phone") || "").trim(),
+    email: String(fd.get("email") || "").trim(),
     city: String(fd.get("city") || "").trim(),
     address: String(fd.get("address") || "").trim(),
     notes: String(fd.get("notes") || "").trim(),
@@ -420,9 +421,38 @@ el("order-form").addEventListener("submit", async (e) => {
       localStorage.setItem("timika_orders", JSON.stringify(all));
     }
 
+    // الحساب بيتعمل تلقائيًا من نفس الفورم، من غير أي خطوة زيادة ولا باسورد
+    let accountState = "";
+    if (configured && !currentUser) {
+      try {
+        const made = await ensureCustomerAccount({
+          email: order.email,
+          name: order.customer_name,
+          phone: order.phone,
+          city: order.city,
+          address: order.address,
+        });
+        accountState = made === "created" ? "created" : made === "existing" ? "existing" : "failed";
+      } catch (accErr) {
+        console.warn("تعذر إنشاء الحساب:", accErr);
+        accountState = "failed";
+      }
+    }
+
     // نسجّل الطلب في حساب العميل كمان (لو داخل بحسابه)
     try { await recordCustomerOrder(order); }
     catch (fbErr) { console.warn("تعذر تسجيل الطلب في حساب العميل:", fbErr); }
+
+    const note = el("account-note");
+    if (note) {
+      const notes = {
+        created: `عملنالك حساب على ${order.email}. عيّن كلمة سر من صفحة الدخول في أي وقت عشان تتابع طلبك وتشوف طلباتك القديمة.`,
+        existing: `الإيميل ${order.email} مسجل عندنا قبل كده. ادخل بحسابك أو عيّن كلمة سر من صفحة الدخول عشان تشوف الطلب في حسابك.`,
+        failed: "مقدرناش نعمل الحساب تلقائيًا، لكن طلبك مسجل ووصلنا. كلمنا على نفس الصفحة لو محتاج تتابعه من حسابك.",
+      };
+      note.textContent = notes[accountState] || "";
+      note.hidden = !note.textContent;
+    }
 
     el("order-no").textContent = order.order_no;
     cart = [];
@@ -492,6 +522,30 @@ async function prefillCheckout() {
   }
 }
 
+async function ensureCustomerAccount(data) {
+  const fb = await firebaseSession();
+  if (!fb || !data.email) return null;
+  const mod = await import("./auth-common.js?v=2");
+  const { createUserWithEmailAndPassword } = fb.authMod;
+  try {
+    const cred = await createUserWithEmailAndPassword(fb.auth, data.email, randomPassword());
+    await mod.saveProfile(fb.fsMod, fb.db, cred.user, {
+      name: data.name, phone: data.phone, city: data.city, address: data.address,
+    });
+    currentUser = cred.user;
+    return "created";
+  } catch (err) {
+    if (err && err.code === "auth/email-already-in-use") return "existing";
+    throw err;
+  }
+}
+
+function randomPassword() {
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  return Array.from(a).map((b) => b.toString(36)).join("").slice(0, 28) + "Aa9!";
+}
+
 async function recordCustomerOrder(order) {
   const fb = await firebaseSession();
   if (!fb || !currentUser) return false;
@@ -502,6 +556,7 @@ async function recordCustomerOrder(order) {
     order_no: order.order_no,
     customer_name: order.customer_name,
     phone: order.phone,
+    email: order.email || "",
     city: order.city,
     address: order.address,
     notes: order.notes || "",

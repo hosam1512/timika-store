@@ -132,6 +132,9 @@
       <label>رقم الموبايل
         <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+\s-]{8,15}" placeholder="01xxxxxxxxx">
       </label>
+      <label>الإيميل
+        <input name="email" type="email" dir="ltr" autocomplete="email" required placeholder="example@mail.com">
+      </label>
       <label>المحافظة
         <select name="city" required>
           <option value="">اختار المحافظة</option>
@@ -204,11 +207,12 @@
     <p class="muted">رقم الطلب</p>
     <p id="order-no" class="order-no">—</p>
     <p class="muted small">هنكلمك على الرقم اللي كتبته لتأكيد العنوان وميعاد التوصيل.</p>
+    <p id="account-note" class="muted small" hidden></p>
     <button id="done-close" class="btn" type="button">تمام</button>
   </div>
 </div>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="app.js?v=10"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>

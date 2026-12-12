@@ -41,6 +41,7 @@
   </form>
   <div class="auth-alt">
     <button class="btn" type="button" id="google-btn">دخول بجوجل</button>
+    <button class="btn" type="button" id="setpass-btn">معنديش باسورد / نسيته</button>
     <p class="muted small">لسه معندكش حساب؟ <a href="signup.html">اعمل حساب</a></p>
   </div>
 </main>
@@ -75,6 +76,25 @@ document.getElementById("google-btn").addEventListener("click", async () => {
     await signInWithPopup(auth, new GoogleAuthProvider());
     location.href = "account.html";
   } catch (err) { msg(arabicAuthError(err), true); }
+});
+
+// عميل اشترى من غير باسورد: يطلب لينك يعيّن بيه كلمة السر
+document.getElementById("setpass-btn").addEventListener("click", async () => {
+  if (!fb) return;
+  const typed = document.querySelector('#login-form [name=email]').value.trim();
+  const email = typed || (prompt("اكتب الإيميل اللي طلبت بيه") || "").trim();
+  if (!email) { msg("اكتب إيميلك الأول عشان نبعتلك اللينك.", true); return; }
+  const btn = document.getElementById("setpass-btn");
+  btn.disabled = true;
+  try {
+    const { sendPasswordResetEmail } = authMod;
+    await sendPasswordResetEmail(auth, email);
+    msg("بعتنالك لينك على " + email + " تعيّن بيه كلمة السر. بص على الإيميل (وكمان السبام).", false);
+  } catch (err) {
+    msg(arabicAuthError(err), true);
+  } finally {
+    btn.disabled = false;
+  }
 });
 </script>
 </body>
