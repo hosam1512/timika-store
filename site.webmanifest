@@ -1,0 +1,15 @@
+{
+  "name": "تيميكا شوب",
+  "short_name": "تيميكا شوب",
+  "description": "منتجات مختارة بتوصل لبابك في كل محافظات مصر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0d0d12",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

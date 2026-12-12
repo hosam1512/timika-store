@@ -262,6 +262,8 @@ async function renderTab(tab) {
 function wireTab(tab) {
   const wrap = el("table-wrap");
 
+  if (tab === "password") { wirePassword(); return; }
+
   wrap.querySelectorAll("[data-order]").forEach((sel) => {
     sel.addEventListener("change", async () => {
       const client = await getDb();
@@ -616,28 +618,64 @@ el("signin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
   if (!form.checkValidity()) { form.reportValidity(); return; }
-  const email = new FormData(form).get("email");
+  const fd = new FormData(form);
+  const email = String(fd.get("email") || "").trim();
+  const password = String(fd.get("password") || "");
   const btn = el("signin-btn");
   const msg = el("signin-msg");
   btn.disabled = true;
-  btn.textContent = "بيبعت…";
+  btn.textContent = "بندخل…";
   try {
     const client = await getDb();
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: window.location.href },
-    });
+    const { error } = await client.auth.signInWithPassword({ email, password });
     if (error) throw error;
-    msg.hidden = false;
-    msg.textContent = "بعتنالك رابط دخول على " + email + ". افتحه من نفس الجهاز.";
+    location.reload();
   } catch (err) {
     msg.hidden = false;
-    msg.textContent = "تعذر إرسال الرابط: " + (err.message || "خطأ");
-  } finally {
+    msg.textContent = "مقدرناش ندخلك: " + (err.message || "الإيميل أو كلمة السر غلط");
     btn.disabled = false;
-    btn.textContent = "ابعتلي رابط الدخول";
+    btn.textContent = "دخول";
   }
 });
+
+// تغيير كلمة سر الإدارة (تاب في اللوحة)
+const passView = async () => `
+  <form id="pass-form" class="form" style="max-width:420px">
+    <label>كلمة السر الجديدة
+      <input name="password" type="password" required minlength="8" autocomplete="new-password" dir="ltr">
+    </label>
+    <button id="pass-btn" class="btn primary" type="submit">حفظ كلمة السر</button>
+    <p id="pass-msg" class="muted small center" hidden></p>
+  </form>`;
+
+views.password = passView;
+
+async function wirePassword() {
+  const form = document.getElementById("pass-form");
+  if (!form) return;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const pwd = String(new FormData(form).get("password") || "");
+    const btn = document.getElementById("pass-btn");
+    const msg = document.getElementById("pass-msg");
+    if (pwd.length < 8) { msg.hidden = false; msg.textContent = "كلمة السر ٨ حروف على الأقل."; return; }
+    btn.disabled = true;
+    btn.textContent = "بنحفظ…";
+    try {
+      const client = await getDb();
+      const { error } = await client.auth.updateUser({ password: pwd });
+      if (error) throw error;
+      msg.hidden = false;
+      msg.textContent = "تم حفظ كلمة السر. استخدمها في الدخول من أي جهاز.";
+    } catch (err) {
+      msg.hidden = false;
+      msg.textContent = "مقدرناش نحفظ كلمة السر: " + (err.message || "خطأ");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "حفظ كلمة السر";
+    }
+  });
+}
 
 el("signout").addEventListener("click", async () => {
   const client = await getDb();

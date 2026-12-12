@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>لوحة الإدارة — تيميكا</title>
+<title>لوحة الإدارة — تيميكا شوب</title>
+<link rel="manifest" href="site.webmanifest">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#faf8f6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +18,7 @@
   <div class="wrap topbar-inner">
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">ت</span>
-      <span class="brand-name">تيميكا</span>
+      <span class="brand-name">تيميكا شوب</span>
     </a>
     <div class="topbar-actions">
       <span class="back">الإدارة</span>
@@ -39,12 +40,15 @@
 
   <section id="signin-panel" class="panel" hidden>
     <h2>دخول الإدارة</h2>
-    <p class="hint">هنبعتلك رابط دخول على إيميلك، مفيش كلمة سر.</p>
+    <p class="hint">دخول بالإيميل وكلمة السر. مفيش روابط على الإيميل.</p>
     <form id="signin-form" class="form" novalidate>
       <label>الإيميل
-        <input name="email" type="email" required placeholder="name@example.com" autocomplete="email">
+        <input name="email" type="email" required placeholder="name@example.com" autocomplete="username" dir="ltr">
       </label>
-      <button id="signin-btn" class="btn primary" type="submit">ابعتلي رابط الدخول</button>
+      <label>كلمة السر
+        <input name="password" type="password" required autocomplete="current-password" dir="ltr">
+      </label>
+      <button id="signin-btn" class="btn primary" type="submit">دخول</button>
       <p id="signin-msg" class="muted small center" hidden></p>
     </form>
   </section>
@@ -57,6 +61,7 @@
       <button class="tab" data-tab="suppliers" type="button">الموردين</button>
       <button class="tab" data-tab="supplierProducts" type="button">منتجات الموردين</button>
       <button class="tab" data-tab="settings" type="button">الإعدادات</button>
+      <button class="tab" data-tab="password" type="button">كلمة السر</button>
     </div>
     <div class="panel">
       <div id="table-wrap"><p class="empty">بيتحمّل…</p></div>
@@ -65,10 +70,10 @@
 </main>
 
 <footer class="site-footer">
-  <div class="wrap"><p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p></div>
+  <div class="wrap"><p>© <span id="year">2026</span> تيميكا شوب — كل الحقوق محفوظة.</p></div>
 </footer>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="admin.js?v=7"></script>
+<script type="module" src="admin.js?v=8"></script>
 </body>
 </html>
