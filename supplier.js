@@ -4,7 +4,9 @@ const el = (id) => document.getElementById(id);
 
 async function getDb() {
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  return createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  return createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, storageKey: "timika-customer" },
+  });
 }
 
 el("year").textContent = new Date().getFullYear();

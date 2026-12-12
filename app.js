@@ -25,7 +25,9 @@ async function getDb() {
   if (!configured) return null;
   if (db) return db;
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-  db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, storageKey: "timika-customer" },
+  });
   return db;
 }
 
