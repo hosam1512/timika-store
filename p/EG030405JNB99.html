@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جارف و مساحه سيليكون — تيميكا</title>
+<meta name="description" content="جارف ومساحة سيليكون بيد طويلة. بيلم المية والشعر من السيراميك بدل الممسحة. سهل يتغسل وبيتشال بسهولة.">
+<meta name="theme-color" content="#faf8f6">
+<link rel="canonical" href="https://hosam1512.github.io/timika-store/p/EG030405JNB99.html">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="product">
+<meta property="og:site_name" content="تيميكا">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="جارف و مساحه سيليكون — تيميكا">
+<meta property="og:description" content="جارف ومساحة سيليكون بيد طويلة. بيلم المية والشعر من السيراميك بدل الممسحة. سهل يتغسل وبيتشال بسهولة.">
+<meta property="og:url" content="https://hosam1512.github.io/timika-store/p/EG030405JNB99.html">
+<meta property="og:image" content="https://jilidotbrntqrcgladfr.supabase.co/storage/v1/object/public/product-images/products/EG030405JNB99/EG030405JNB99-1.jpg">
+<meta property="og:image:alt" content="جارف و مساحه سيليكون">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="جارف و مساحه سيليكون — تيميكا">
+<meta name="twitter:description" content="جارف ومساحة سيليكون بيد طويلة. بيلم المية والشعر من السيراميك بدل الممسحة. سهل يتغسل وبيتشال بسهولة.">
+<meta name="twitter:image" content="https://jilidotbrntqrcgladfr.supabase.co/storage/v1/object/public/product-images/products/EG030405JNB99/EG030405JNB99-1.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../styles.css?v=10">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">ت</span><span class="brand-name">تيميكا</span></a>
+    <div class="topbar-actions">
+      <a class="back" href="../index.html">رجوع للمتجر</a>
+      <a class="back" href="../account.html">حسابي</a>
+    </div>
+  </div>
+</header>
+<main class="wrap auth-wrap">
+  <p class="muted small">المنزل</p>
+  <h1 class="auth-title">جارف و مساحه سيليكون</h1>
+  <div class="sheet-media" style="border-radius:16px;overflow:hidden;background:#f1ede8;margin-bottom:16px">
+    <img src="https://jilidotbrntqrcgladfr.supabase.co/storage/v1/object/public/product-images/products/EG030405JNB99/EG030405JNB99-1.jpg" alt="جارف و مساحه سيليكون" width="900" height="900" style="width:100%;display:block">
+  </div>
+  <p class="muted">جارف ومساحة سيليكون بيد طويلة. بيلم المية والشعر من السيراميك بدل الممسحة. سهل يتغسل وبيتشال بسهولة.</p>
+  <p id="live-price" class="price" style="font-size:1.2rem;margin:14px 0 6px">بيتحمّل…</p>
+  <p id="live-stock" class="stock-line" hidden></p>
+  <p class="muted small">التوصيل خلال ٣ أيام لكل محافظات مصر.</p>
+  <p><a class="btn primary" href="../index.html" style="display:inline-block;padding:12px 22px">اطلبه من المتجر</a></p>
+</main>
+<script>
+fetch("https://jilidotbrntqrcgladfr.supabase.co/rest/v1/products?select=price,stock&code=eq.EG030405JNB99", { headers: { apikey: "sb_publishable_mS00EfVwQvPm_51C2QBL1g_xzFoUW6S" } })
+  .then(function (r) { return r.json(); })
+  .then(function (rows) {
+    var p = rows && rows[0];
+    if (!p) return;
+    document.getElementById("live-price").textContent = new Intl.NumberFormat("en-EG", { maximumFractionDigits: 0 }).format(p.price) + " ج.م";
+    var s = document.getElementById("live-stock");
+    s.hidden = false;
+    s.textContent = (p.stock === null || p.stock === undefined) ? "متوفر" : (p.stock > 0 ? "متوفر: " + p.stock : "خلص من المخزون");
+  })
+  .catch(function () { document.getElementById("live-price").textContent = ""; });
+</script>
+</body>
+</html>

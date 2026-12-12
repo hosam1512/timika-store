@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /account.html
+Disallow: /login.html
+Disallow: /signup.html
+
+Sitemap: https://hosam1512.github.io/timika-store/sitemap.xml

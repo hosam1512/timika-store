@@ -71,7 +71,10 @@ const CATEGORIES = {
   kids: "الأطفال",
   clothing: "ملابس",
 };
-let activeCat = "all";
+let activeCat = (() => {
+  const c = new URLSearchParams(location.search).get("cat");
+  return c && ["home", "electronics", "beauty", "kids", "clothing"].includes(c) ? c : "all";
+})();
 
 function renderChips() {
   const bar = el("cat-bar");
@@ -85,6 +88,9 @@ function renderChips() {
   bar.querySelectorAll(".chip").forEach((b) => {
     b.addEventListener("click", () => {
       activeCat = b.dataset.cat;
+      const u = new URL(location.href);
+      if (activeCat === "all") u.searchParams.delete("cat"); else u.searchParams.set("cat", activeCat);
+      history.replaceState(null, "", u);
       renderChips();
       renderProducts();
     });
