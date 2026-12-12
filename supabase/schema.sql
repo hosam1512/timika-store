@@ -151,3 +151,23 @@ values
   ('كوب حراري ستانلس',      'بيحافظ على سخونة أو برودة المشروب لساعات.',          420,  'assets/tumbler.jpg', 4),
   ('مصباح مكتب LED',        'إضاءة هادية بثلاث درجات، مريحة للعين وقت المذاكرة.', 650,  'assets/lamp.jpg', 5)
 on conflict do nothing;
+
+-- ============ صلاحيات الجداول ============
+-- سوبا بيز مش بتمنحها لوحدها للجداول اللي بتتعمل من SQL Editor،
+-- والـ RLS فوقها هو اللي بيحدد مين يشوف إيه.
+
+grant usage on schema public to anon, authenticated;
+
+grant select on public.products to anon;
+grant select, insert, update, delete on public.products to authenticated;
+
+grant insert on public.orders to anon;
+grant select, update on public.orders to authenticated;
+
+grant insert on public.suppliers to anon;
+grant select, update on public.suppliers to authenticated;
+
+grant insert on public.supplier_products to anon;
+grant select, update on public.supplier_products to authenticated;
+
+grant select on public.admins to authenticated;

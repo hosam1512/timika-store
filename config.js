@@ -1,6 +1,7 @@
-// إعدادات المتجر. سيب القيم فاضية وهيفضل شغال في الوضع التجريبي.
-// بعد ما تعمل مشروع سوبا بيز، حط الرابط والمفتاح العام هنا.
+// إعدادات المتجر.
+// مشروع سوبا بيز بتاع تيميكا. المفتاح ده عام ومقصود يبقى في الكود؛
+// الحماية الحقيقية في سياسات RLS على الجداول.
 window.TIMIKA_CONFIG = {
-  SUPABASE_URL: "",
-  SUPABASE_ANON_KEY: ""
+  SUPABASE_URL: "https://jilidotbrntqrcgladfr.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_mS00EfVwQvPm_51C2QBL1g_xzFoUW6S"
 };
