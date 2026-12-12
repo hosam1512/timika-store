@@ -12,7 +12,7 @@ export async function initFirebase() {
   const authMod = await import(SDK + "firebase-auth.js");
   const fsMod = await import(SDK + "firebase-firestore.js");
   if (!_app) _app = initializeApp(fbCfg);
-  return { app: _app, auth: authMod.getAuth(_app), authMod, fsMod };
+  return { app: _app, auth: authMod.getAuth(_app), db: fsMod.getFirestore(_app), authMod, fsMod };
 }
 
 export function arabicAuthError(err) {
