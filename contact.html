@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كلمنا — تيميكا</title>
+<meta name="description" content="تواصل مع تيميكا: أرقام الدفع، مواعيد الرد، وتتبع الطلبات.">
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-name">تيميكا</span>
+    </a>
+    <div class="topbar-actions"><a class="back" href="index.html">رجوع للمتجر</a></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>كلمنا</h1>
+    <p>أي سؤال عن منتج أو طلب، إحنا هنا. بنرد من ١٠ الصبح لـ ٨ بالليل.</p>
+  </div>
+
+  <section class="panel">
+    <h2>أرقام التواصل والدفع</h2>
+    <p class="hint">نفس الأرقام بتستخدمها للدفع المقدم (فودافون كاش أو انستاباي).</p>
+    <div class="contact-rows">
+      <div class="row"><span>فودافون كاش</span><strong id="c-vodafone" dir="ltr">—</strong></div>
+      <div class="row"><span>انستاباي</span><strong id="c-instapay" dir="ltr">—</strong></div>
+      <div class="row"><span>تحويل بنكي</span><strong id="c-bank">—</strong></div>
+    </div>
+    <p class="muted small" style="margin-top:14px">لو عايز تعرف حالة طلب، استخدم <a href="lookup.html">تتبع الطلب</a> — أسرع من إنك تستنى رد.</p>
+  </section>
+
+  <section class="panel">
+    <h2>قبل ما تكلمنا</h2>
+    <ul class="plain-list">
+      <li>الطلبات المدفوعة مقدماً بتتنفذ الأول، والدفع عند الاستلام بعده.</li>
+      <li>الدفع عند الاستلام عليه رسوم ٣٪ بحد أدنى ١٠ وأقصى ٥٠ جنيه.</li>
+      <li>الاستبدال أو الاسترجاع خلال ١٤ يوم، ومصاريف الإرجاع على العميل إلا لو المنتج فيه عيب.</li>
+      <li>المنتج اللي فيه عيب بنستبدله أو نرجع فلوسه كاملة، والشحن علينا.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p>
+    <p class="footer-links"><a href="index.html">المتجر</a> · <a href="lookup.html">تتبع طلبك</a></p>
+  </div>
+</footer>
+
+<script src="config.js?v=2"></script>
+<script type="module">
+const cfg = window.TIMIKA_CONFIG || {};
+const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+const el = (id) => document.getElementById(id);
+
+el("year").textContent = new Date().getFullYear();
+
+async function load() {
+  if (!configured) return;
+  try {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    const db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, storageKey: "timika-customer" },
+    });
+    const { data } = await db.from("settings").select("vodafone,instapay,bank").limit(1);
+    const s = (data && data[0]) || {};
+    if (s.vodafone) el("c-vodafone").textContent = s.vodafone;
+    if (s.instapay) el("c-instapay").textContent = s.instapay;
+    if (s.bank) el("c-bank").textContent = s.bank;
+    if (!s.vodafone && !s.instapay && !s.bank) {
+      el("c-vodafone").textContent = "لسه مش متحدد";
+    }
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+load();
+</script>
+</body>
+</html>

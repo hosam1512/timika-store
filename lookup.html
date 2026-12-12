@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تتبع طلبك — تيميكا</title>
+<meta name="description" content="اكتب رقم الطلب وآخر ٦ أرقام من موبايلك وشوف حالة طلبك.">
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-name">تيميكا</span>
+    </a>
+    <div class="topbar-actions"><a class="back" href="index.html">رجوع للمتجر</a></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>تتبع طلبك</h1>
+    <p>اكتب رقم الطلب اللي وصلك بعد ما طلبت، وآخر ٦ أرقام من رقم الموبايل اللي طلبت بيه.</p>
+  </div>
+
+  <section class="panel">
+    <form id="lookup-form" class="form" novalidate>
+      <label>رقم الطلب
+        <input name="order_no" type="text" required placeholder="TM-12345" dir="ltr">
+      </label>
+      <label>آخر ٦ أرقام من الموبايل
+        <input name="phone" type="tel" inputmode="numeric" required placeholder="123456" dir="ltr">
+      </label>
+      <button id="lookup-btn" class="btn primary" type="submit">اعرف حالة الطلب</button>
+      <p id="lookup-msg" class="form-error" hidden></p>
+    </form>
+
+    <div id="lookup-result" class="lookup-result" hidden>
+      <div class="row"><span>رقم الطلب</span><strong id="r-no" dir="ltr"></strong></div>
+      <div class="row"><span>الحالة</span><strong id="r-status" class="badge"></strong></div>
+      <div class="row"><span>الإجمالي</span><strong id="r-total"></strong></div>
+      <div class="row"><span>تاريخ الطلب</span><strong id="r-date"></strong></div>
+      <p class="muted small" id="r-note" style="margin:12px 0 0"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p>
+    <p class="footer-links"><a href="index.html">المتجر</a> · <a href="contact.html">كلمنا</a></p>
+  </div>
+</footer>
+
+<script src="config.js?v=2"></script>
+<script type="module">
+const cfg = window.TIMIKA_CONFIG || {};
+const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+const el = (id) => document.getElementById(id);
+const money = new Intl.NumberFormat("en-EG", { maximumFractionDigits: 0 });
+const price = (n) => `${money.format(Number(n) || 0)} ج.م`;
+const STATUS = { new: "جديد", confirmed: "متأكد", shipped: "اتشحن", delivered: "اتسلم", cancelled: "ملغي" };
+const NOTE = {
+  new: "وصلنا طلبك وهو مستني التأكيد. لو دفعت مقدم، بنأكد التحويل الأول.",
+  confirmed: "أكدنا طلبك وبنحضّره للتوصيل.",
+  shipped: "طلبك مع المندوب في الطريق إليك.",
+  delivered: "تم تسليم الطلب. لو فيه أي مشكلة كلمنا خلال ١٤ يوم.",
+  cancelled: "الطلب ملغي. لو ده مش متوقع، كلمنا.",
+};
+
+el("year").textContent = new Date().getFullYear();
+
+el("lookup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const msg = el("lookup-msg");
+  const result = el("lookup-result");
+  msg.hidden = true;
+  result.hidden = true;
+
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+  if (!configured) { msg.textContent = "تتبع الطلبات محتاج قاعدة البيانات."; msg.hidden = false; return; }
+
+  const fd = new FormData(form);
+  const btn = el("lookup-btn");
+  btn.disabled = true;
+  btn.textContent = "بيدور…";
+
+  try {
+    const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+    const db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, storageKey: "timika-customer" },
+    });
+    const { data, error } = await db.rpc("order_lookup", {
+      p_order_no: String(fd.get("order_no") || "").trim(),
+      p_phone: String(fd.get("phone") || "").trim(),
+    });
+    if (error) throw error;
+
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) {
+      msg.textContent = "مفيش طلب بالرقم ده مع الموبايل ده. راجع الرقمين تاني.";
+      msg.hidden = false;
+      return;
+    }
+    el("r-no").textContent = row.order_no;
+    el("r-status").textContent = STATUS[row.status] || row.status;
+    el("r-total").textContent = price(row.total);
+    el("r-date").textContent = new Date(row.created_at).toLocaleDateString("ar-EG");
+    el("r-note").textContent = NOTE[row.status] || "";
+    result.hidden = false;
+  } catch (err) {
+    console.error(err);
+    msg.textContent = "حصلت مشكلة وإحنا بندور. جرب تاني بعد شوية.";
+    msg.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "اعرف حالة الطلب";
+  }
+});
+</script>
+</body>
+</html>

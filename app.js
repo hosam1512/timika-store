@@ -37,7 +37,7 @@ async function loadProducts() {
       const client = await getDb();
       const { data, error } = await client
         .from("products")
-        .select("id,name_ar,description_ar,price,image_url")
+        .select("id,name_ar,description_ar,short_desc,long_desc,price,image_url,stock,delivery_days")
         .eq("active", true)
         .order("sort_order", { ascending: true });
       if (error) throw error;
@@ -46,8 +46,12 @@ async function loadProducts() {
           id: p.id,
           name_ar: p.name_ar,
           description_ar: p.description_ar,
+          short_desc: p.short_desc,
+          long_desc: p.long_desc,
           price: p.price,
           image: p.image_url,
+          stock: p.stock,
+          delivery_days: p.delivery_days,
         }));
       }
     } catch (err) {
@@ -75,7 +79,7 @@ function renderProducts() {
       </div>
       <div class="card-body">
         <h3 class="card-title">${escapeHtml(p.name_ar)}</h3>
-        <p class="card-desc">${escapeHtml(p.description_ar || "")}</p>
+        <p class="card-desc">${escapeHtml(p.short_desc || p.description_ar || "")}</p>
         <div class="card-foot">
           <span class="price">${price(p.price)}</span>
           <button class="add-btn" type="button" data-id="${p.id}">أضف للسلة</button>
@@ -100,7 +104,13 @@ function escapeHtml(s) {
 }
 
 function addToCart(id, btn) {
+  const p = products.find((x) => String(x.id) === String(id));
   const line = cart.find((l) => l.id === id);
+  const inCart = line ? line.qty : 0;
+  if (p && p.stock !== null && p.stock !== undefined && inCart + 1 > p.stock) {
+    alert(p.stock > 0 ? `المتاح من "${p.name_ar}" ${p.stock} بس.` : `"${p.name_ar}" خلص من المخزون.`);
+    return;
+  }
   if (line) line.qty += 1;
   else cart.push({ id, qty: 1 });
   saveCart();
@@ -185,8 +195,15 @@ function openProduct(id) {
   el("p-title").textContent = p.name_ar;
   el("p-img").src = p.image;
   el("p-img").alt = p.name_ar;
-  el("p-desc").textContent = p.description_ar || "";
+  el("p-desc").textContent = p.long_desc || p.description_ar || "";
   el("p-price").textContent = price(p.price);
+  const stockLine = p.stock === null || p.stock === undefined
+    ? ""
+    : (p.stock > 0 ? `متوفر: ${p.stock}` : "خلص من المخزون");
+  el("p-stock").textContent = stockLine;
+  el("p-stock").hidden = stockLine === "";
+  el("p-delivery").textContent = p.delivery_days ? `التوصيل خلال ${p.delivery_days} أيام` : "";
+  el("p-add").disabled = p.stock !== null && p.stock !== undefined && p.stock <= 0;
   openPanel(el("product"));
 }
 
@@ -365,7 +382,10 @@ el("order-form").addEventListener("submit", async (e) => {
     openPanel(el("done"));
   } catch (err) {
     console.error(err);
-    errBox.textContent = "حصلت مشكلة وإحنا بنسجل الطلب. جرب تاني، أو كلمنا على نفس الصفحة.";
+    const msg = String(err && err.message ? err.message : "");
+    errBox.textContent = msg.includes("الكمية المطلوبة")
+      ? msg
+      : "حصلت مشكلة وإحنا بنسجل الطلب. جرب تاني، أو كلمنا على نفس الصفحة.";
     errBox.hidden = false;
   } finally {
     btn.disabled = false;

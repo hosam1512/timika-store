@@ -255,3 +255,19 @@ th{font-size:.75rem;color:var(--ink-soft);font-weight:600}
 .terms h3{margin:0 0 8px;font-size:.9rem;color:var(--ink)}
 .terms ul{margin:0;padding-inline-start:18px}
 .terms li{margin-bottom:6px;line-height:1.6}
+
+/* admin: order status + image upload */
+.status-select{font-family:inherit;font-size:.82rem;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+.status-select.saved{border-color:#1f7a44;box-shadow:0 0 0 3px rgba(31,122,68,.12)}
+
+.stock-line{margin:0 0 8px;font-size:.85rem;font-weight:600;color:#1f7a44}
+.stock-line:empty{display:none}
+.footer-links{margin:12px 0 0;font-size:.85rem}
+.footer-links a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+
+/* contact + lookup */
+.contact-rows .row{padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.contact-rows .row:last-child{border-bottom:0}
+.plain-list{margin:0;padding-inline-start:18px;font-size:.88rem;color:var(--ink-soft);line-height:1.7}
+.lookup-result{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.lookup-result .row{padding:7px 0;font-size:.9rem}

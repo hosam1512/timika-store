@@ -71,6 +71,7 @@
   <div class="wrap">
     <p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p>
     <p class="muted small">أي إعادة نشر للمحتوى أو المنتجات لازم تكون بذكر المصدر.</p>
+    <p class="footer-links"><a href="lookup.html">تتبع طلبك</a> · <a href="contact.html">كلمنا</a> · <a href="supplier.html">بيع معانا</a></p>
     <div class="terms">
       <h3>الشروط والأحكام</h3>
       <ul>
@@ -164,7 +165,9 @@
       <button id="product-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
     </header>
     <div class="sheet-media"><img id="p-img" alt="" width="900" height="900"></div>
-    <p id="p-desc" class="muted" style="margin:0 0 14px"></p>
+    <p id="p-desc" class="muted" style="margin:0 0 8px"></p>
+    <p id="p-stock" class="stock-line" hidden></p>
+    <p id="p-delivery" class="muted small" style="margin:0 0 14px"></p>
     <div class="row">
       <strong id="p-price" class="price" style="font-size:1.15rem"></strong>
       <button id="p-add" class="btn primary" type="button" style="width:auto;padding:11px 20px">أضف للسلة</button>
@@ -184,6 +187,6 @@
 </div>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>

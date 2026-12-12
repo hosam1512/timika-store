@@ -7,6 +7,14 @@ const price = (n) => `${money.format(Number(n) || 0)} ج.م`;
 let db = null;
 let currentTab = "orders";
 
+const STATUS = {
+  new: "جديد",
+  confirmed: "متأكد",
+  shipped: "اتشحن",
+  delivered: "اتسلم",
+  cancelled: "ملغي",
+};
+
 async function getDb() {
   if (db) return db;
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
@@ -48,7 +56,11 @@ const views = {
           (o.proof_path
             ? `<br><button class="linkish" data-proof="${escapeHtml(o.proof_path)}">الإيصال</button>`
             : ""),
-        `<span class="badge ${escapeHtml(o.status)}">${escapeHtml(o.status)}</span>` +
+        `<select class="status-select" data-order="${o.id}">` +
+          Object.entries(STATUS).map(([k, v]) =>
+            `<option value="${k}"${k === o.status ? " selected" : ""}>${v}</option>`
+          ).join("") +
+          `</select>` +
           (o.is_priority ? ' <span class="badge priority">مدفوع مقدماً</span>' : ' <span class="badge cod">عند الاستلام</span>'),
         new Date(o.created_at).toLocaleDateString("ar-EG"),
       ]),
@@ -60,12 +72,13 @@ const views = {
     const client = await getDb();
     const { data, error } = await client
       .from("products")
-      .select("id,name_ar,price,cost,image_url,active")
+      .select("id,name_ar,price,cost,stock,image_url,active")
       .order("sort_order", { ascending: true })
       .limit(100);
     if (error) throw error;
     const rows = (data || []).map((p) => [
       escapeHtml(p.name_ar),
+      p.stock === null || p.stock === undefined ? '<span class="muted">مش متتبع</span>' : p.stock,
       price(p.cost),
       price(p.price),
       price(p.price - p.cost),
@@ -80,7 +93,7 @@ const views = {
         <span id="csv-result" class="muted small"></span>
       </div>
       <p class="muted small">الملف: الأعمدة name, price, cost, category, image — سطر لكل منتج.</p>
-      ${table(["المنتج", "التكلفة", "السعر", "المكسب", ""], rows, "مفيش منتجات.")}
+      ${table(["المنتج", "المخزون", "التكلفة", "السعر", "المكسب", ""], rows, "مفيش منتجات.")}
       <div id="product-form-wrap"></div>`;
   },
 
@@ -167,6 +180,16 @@ async function renderTab(tab) {
 function wireTab(tab) {
   const wrap = el("table-wrap");
 
+  wrap.querySelectorAll("[data-order]").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const client = await getDb();
+      const { error } = await client.from("orders").update({ status: sel.value }).eq("id", sel.dataset.order);
+      if (error) { alert("تعذر تغيير الحالة: " + error.message); return; }
+      sel.classList.add("saved");
+      setTimeout(() => sel.classList.remove("saved"), 1200);
+    });
+  });
+
   wrap.querySelectorAll("[data-proof]").forEach((b) => {
     b.addEventListener("click", async () => {
       const client = await getDb();
@@ -204,7 +227,7 @@ function wireTab(tab) {
 
 async function openProductForm(id) {
   const client = await getDb();
-  let p = { name_ar: "", price: "", cost: "", image_url: "", active: true };
+  let p = { name_ar: "", price: "", cost: "", image_url: "", active: true, stock: null, short_desc: "", long_desc: "", delivery_days: 3 };
   if (id) {
     const { data } = await client.from("products").select("*").eq("id", id).single();
     if (data) p = data;
@@ -214,12 +237,21 @@ async function openProductForm(id) {
     <form id="product-form" class="form" style="max-width:520px;margin-top:18px">
       <h3 style="margin:0;font-size:.95rem">${id ? "تعديل منتج" : "منتج جديد"}</h3>
       <label>اسم المنتج<input name="name_ar" value="${escapeHtml(p.name_ar)}" required></label>
-      <label>الوصف<input name="description_ar" value="${escapeHtml(p.description_ar || "")}"></label>
+      <label>وصف قصير (بيظهر تحت الاسم)<input name="short_desc" value="${escapeHtml(p.short_desc || "")}"></label>
+      <label>وصف طويل (بيظهر في صفحة المنتج)<textarea name="long_desc" rows="3">${escapeHtml(p.long_desc || "")}</textarea></label>
       <div class="two">
         <label>التكلفة (ج.م)<input name="cost" type="number" min="0" step="1" value="${p.cost ?? ""}"></label>
         <label>سعر البيع (ج.م)<input name="price" type="number" min="0" step="1" value="${p.price ?? ""}" required></label>
       </div>
-      <label>لينك الصورة<input name="image_url" dir="ltr" value="${escapeHtml(p.image_url || "")}"></label>
+      <div class="two">
+        <label>المخزون (سيبه فاضي لو مش متتبع)<input name="stock" type="number" min="0" step="1" value="${p.stock ?? ""}"></label>
+        <label>مدة التوصيل (أيام)<input name="delivery_days" type="number" min="0" step="1" value="${p.delivery_days ?? 3}"></label>
+      </div>
+      <label>صورة المنتج
+        <input type="file" id="image-file" accept="image/*">
+      </label>
+      <p class="muted small" id="image-status">${p.image_url ? "فيه صورة محفوظة" : "مفيش صورة لسه"}</p>
+      <label>أو لينك صورة<input name="image_url" dir="ltr" value="${escapeHtml(p.image_url || "")}"></label>
       <div style="display:flex;gap:8px">
         <button class="btn primary" type="submit">حفظ</button>
         ${id ? '<button class="btn" type="button" id="del-product">حذف</button>' : ""}
@@ -229,6 +261,29 @@ async function openProductForm(id) {
     </form>`;
 
   el("cancel-product").addEventListener("click", () => { wrap.innerHTML = ""; });
+
+  let uploadedUrl = p.image_url || "";
+  el("image-file").addEventListener("change", async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const status = el("image-status");
+    status.textContent = "بيرفع…";
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await client.storage.from("product-images").upload(path, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type || "image/jpeg",
+    });
+    if (error) {
+      status.textContent = "تعذر الرفع: " + error.message;
+      return;
+    }
+    const { data } = client.storage.from("product-images").getPublicUrl(path);
+    uploadedUrl = data.publicUrl;
+    el("product-form").image_url.value = uploadedUrl;
+    status.textContent = "اترفعت ✓";
+  });
   if (id) {
     el("del-product").addEventListener("click", async () => {
       if (!confirm("تحذف المنتج ده؟")) return;
@@ -240,12 +295,16 @@ async function openProductForm(id) {
   el("product-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target;
+    const stockRaw = f.stock.value.trim();
     const payload = {
       name_ar: f.name_ar.value.trim(),
-      description_ar: f.description_ar.value.trim() || null,
+      short_desc: f.short_desc.value.trim() || null,
+      long_desc: f.long_desc.value.trim() || null,
       cost: Number(f.cost.value) || 0,
       price: Number(f.price.value) || 0,
-      image_url: f.image_url.value.trim() || null,
+      stock: stockRaw === "" ? null : Number(stockRaw),
+      delivery_days: Number(f.delivery_days.value) || 3,
+      image_url: (f.image_url.value.trim() || uploadedUrl) || null,
       active: true,
     };
     const q = id
