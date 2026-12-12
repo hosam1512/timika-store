@@ -100,13 +100,19 @@ onAuthStateChanged(auth, async (user) => {
   // طلبات العميل
   const list = document.getElementById("orders-list");
   try {
-    const { collection, query, where, orderBy, getDocs } = fsMod;
-    const q = query(collection(db, "orders"), where("uid", "==", user.uid), orderBy("created_at", "desc"));
+    const { collection, query, where, getDocs } = fsMod;
+    // بنجيب طلبات العميل وبنرتبها في المتصفح، عشان منحتاجش فهرس مركب في فايرستور
+    const q = query(collection(db, "orders"), where("uid", "==", user.uid));
     const snap = await getDocs(q);
+    const docs = snap.docs.slice().sort((a, b) => {
+      const ta = (a.data().created_at && a.data().created_at.seconds) || 0;
+      const tb = (b.data().created_at && b.data().created_at.seconds) || 0;
+      return tb - ta;
+    });
     if (snap.empty) {
       list.innerHTML = '<p class="muted">مفيش طلبات لسه. <a href="index.html">اتفرج على المنتجات</a></p>';
     } else {
-      list.innerHTML = snap.docs.map((d) => {
+      list.innerHTML = docs.map((d) => {
         const o = d.data();
         const when = o.created_at && o.created_at.toDate ? o.created_at.toDate().toLocaleDateString("ar-EG") : "";
         const items = (Array.isArray(o.items) ? o.items : []).map((i) => `${esc(i.name)} × ${esc(i.qty)}`).join("<br>");
