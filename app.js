@@ -1,0 +1,313 @@
+const cfg = window.TIMIKA_CONFIG || {};
+const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+
+let db = null;
+let products = [];
+let cart = readCart();
+
+const el = (id) => document.getElementById(id);
+const money = new Intl.NumberFormat("en-EG", { maximumFractionDigits: 0 });
+const price = (n) => `${money.format(Number(n) || 0)} ج.م`;
+
+function readCart() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("timika_cart") || "[]");
+    return Array.isArray(raw) ? raw.filter((l) => l && l.id && l.qty > 0) : [];
+  } catch {
+    return [];
+  }
+}
+function saveCart() {
+  localStorage.setItem("timika_cart", JSON.stringify(cart));
+}
+
+async function getDb() {
+  if (!configured) return null;
+  if (db) return db;
+  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+  db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  return db;
+}
+
+async function loadProducts() {
+  if (configured) {
+    try {
+      const client = await getDb();
+      const { data, error } = await client
+        .from("products")
+        .select("id,name_ar,description_ar,price,image_url")
+        .eq("active", true)
+        .order("sort_order", { ascending: true });
+      if (error) throw error;
+      if (data && data.length) {
+        return data.map((p) => ({
+          id: p.id,
+          name_ar: p.name_ar,
+          description_ar: p.description_ar,
+          price: p.price,
+          image: p.image_url,
+        }));
+      }
+    } catch (err) {
+      console.warn("تعذر القراءة من سوبا بيز، هنستخدم البيانات المحلية:", err);
+    }
+  }
+  const res = await fetch("data/products.json", { cache: "no-cache" });
+  return (await res.json()).filter((p) => p.active !== false);
+}
+
+function renderProducts() {
+  const grid = el("grid");
+  grid.setAttribute("aria-busy", "false");
+  grid.innerHTML = "";
+  if (!products.length) {
+    grid.innerHTML = '<p class="muted">مفيش منتجات معروضة دلوقتي.</p>';
+    return;
+  }
+  for (const p of products) {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-media">
+        <img src="${p.image}" alt="${escapeHtml(p.name_ar)}" loading="lazy" width="900" height="900">
+      </div>
+      <div class="card-body">
+        <h3 class="card-title">${escapeHtml(p.name_ar)}</h3>
+        <p class="card-desc">${escapeHtml(p.description_ar || "")}</p>
+        <div class="card-foot">
+          <span class="price">${price(p.price)}</span>
+          <button class="add-btn" type="button" data-id="${p.id}">أضف للسلة</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+  }
+  grid.querySelectorAll(".add-btn").forEach((btn) => {
+    btn.addEventListener("click", () => addToCart(btn.dataset.id, btn));
+  });
+  grid.querySelectorAll(".card").forEach((card) => {
+    const id = card.querySelector(".add-btn").dataset.id;
+    card.querySelector(".card-media").addEventListener("click", () => openProduct(id));
+    card.querySelector(".card-title").addEventListener("click", () => openProduct(id));
+  });
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function addToCart(id, btn) {
+  const line = cart.find((l) => l.id === id);
+  if (line) line.qty += 1;
+  else cart.push({ id, qty: 1 });
+  saveCart();
+  renderCart();
+  if (btn) {
+    const old = btn.textContent;
+    btn.textContent = "اتضاف ✓";
+    btn.disabled = true;
+    setTimeout(() => { btn.textContent = old; btn.disabled = false; }, 900);
+  }
+}
+
+function cartLines() {
+  return cart
+    .map((l) => {
+      const p = products.find((x) => String(x.id) === String(l.id));
+      return p ? { ...p, qty: l.qty, lineTotal: p.price * l.qty } : null;
+    })
+    .filter(Boolean);
+}
+
+function cartTotal() {
+  return cartLines().reduce((s, l) => s + l.lineTotal, 0);
+}
+
+function renderCart() {
+  const box = el("cart-items");
+  const lines = cartLines();
+  const count = cart.reduce((s, l) => s + l.qty, 0);
+
+  const badge = el("cart-count");
+  badge.textContent = count;
+  badge.hidden = count === 0;
+
+  if (!lines.length) {
+    box.innerHTML = '<p class="cart-empty">السلة فاضية لسه.</p>';
+    el("cart-total").textContent = price(0);
+    el("checkout-btn").disabled = true;
+    return;
+  }
+
+  el("checkout-btn").disabled = false;
+  box.innerHTML = "";
+  for (const l of lines) {
+    const row = document.createElement("div");
+    row.className = "cart-line";
+    row.innerHTML = `
+      <img src="${l.image}" alt="" width="56" height="56" loading="lazy">
+      <div class="cart-line-main">
+        <p class="cart-line-title">${escapeHtml(l.name_ar)}</p>
+        <p class="cart-line-price">${price(l.lineTotal)}</p>
+        <div class="qty">
+          <button type="button" data-act="dec" data-id="${l.id}" aria-label="تقليل">−</button>
+          <span>${l.qty}</span>
+          <button type="button" data-act="inc" data-id="${l.id}" aria-label="زيادة">+</button>
+        </div>
+      </div>
+      <button class="remove" type="button" data-act="rm" data-id="${l.id}">مسح</button>`;
+    box.appendChild(row);
+  }
+  box.querySelectorAll("button[data-act]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const line = cart.find((l) => String(l.id) === String(b.dataset.id));
+      if (!line) return;
+      if (b.dataset.act === "inc") line.qty += 1;
+      if (b.dataset.act === "dec") line.qty -= 1;
+      if (b.dataset.act === "rm" || line.qty <= 0) {
+        cart = cart.filter((l) => String(l.id) !== String(b.dataset.id));
+      }
+      saveCart();
+      renderCart();
+    });
+  });
+  el("cart-total").textContent = price(cartTotal());
+}
+
+let sheetProduct = null;
+function openProduct(id) {
+  const p = products.find((x) => String(x.id) === String(id));
+  if (!p) return;
+  sheetProduct = p;
+  el("p-title").textContent = p.name_ar;
+  el("p-img").src = p.image;
+  el("p-img").alt = p.name_ar;
+  el("p-desc").textContent = p.description_ar || "";
+  el("p-price").textContent = price(p.price);
+  openPanel(el("product"));
+}
+
+/* ---------- panels ---------- */
+const overlay = el("overlay");
+function openPanel(node) {
+  overlay.hidden = false;
+  requestAnimationFrame(() => overlay.classList.add("show"));
+  node.classList.add("open");
+  node.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+}
+function closePanels() {
+  overlay.classList.remove("show");
+  setTimeout(() => { overlay.hidden = true; }, 200);
+  document.querySelectorAll(".drawer.open,.modal.open").forEach((n) => {
+    n.classList.remove("open");
+    n.setAttribute("aria-hidden", "true");
+  });
+  document.body.style.overflow = "";
+}
+
+el("cart-btn").addEventListener("click", () => openPanel(el("cart")));
+el("cart-close").addEventListener("click", closePanels);
+el("checkout-close").addEventListener("click", closePanels);
+el("product-close").addEventListener("click", closePanels);
+el("p-add").addEventListener("click", () => {
+  if (!sheetProduct) return;
+  addToCart(sheetProduct.id, null);
+  closePanels();
+  openPanel(el("cart"));
+});
+el("done-close").addEventListener("click", closePanels);
+overlay.addEventListener("click", closePanels);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanels(); });
+
+el("checkout-btn").addEventListener("click", () => {
+  el("cart").classList.remove("open");
+  el("cart").setAttribute("aria-hidden", "true");
+  openPanel(el("checkout"));
+});
+
+/* ---------- order ---------- */
+function newOrderNo() {
+  const rnd = crypto.getRandomValues(new Uint32Array(1))[0] % 100000;
+  return "TM-" + String(rnd).padStart(5, "0");
+}
+
+el("order-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const errBox = el("form-error");
+  errBox.hidden = true;
+
+  if (!form.checkValidity()) {
+    form.reportValidity();
+    return;
+  }
+
+  const lines = cartLines();
+  if (!lines.length) return;
+
+  const fd = new FormData(form);
+  const order = {
+    order_no: newOrderNo(),
+    customer_name: String(fd.get("customer_name") || "").trim(),
+    phone: String(fd.get("phone") || "").trim(),
+    city: String(fd.get("city") || "").trim(),
+    address: String(fd.get("address") || "").trim(),
+    notes: String(fd.get("notes") || "").trim(),
+    items: lines.map((l) => ({
+      id: l.id, name: l.name_ar, price: l.price, qty: l.qty,
+    })),
+    total: cartTotal(),
+    status: "new",
+  };
+
+  const btn = el("submit-order");
+  btn.disabled = true;
+  btn.textContent = "بيتبعت…";
+
+  try {
+    if (configured) {
+      const client = await getDb();
+      const { error } = await client.from("orders").insert(order);
+      if (error) throw error;
+    } else {
+      const all = JSON.parse(localStorage.getItem("timika_orders") || "[]");
+      all.push({ ...order, created_at: new Date().toISOString() });
+      localStorage.setItem("timika_orders", JSON.stringify(all));
+    }
+
+    el("order-no").textContent = order.order_no;
+    cart = [];
+    saveCart();
+    renderCart();
+    form.reset();
+    el("checkout").classList.remove("open");
+    el("checkout").setAttribute("aria-hidden", "true");
+    openPanel(el("done"));
+  } catch (err) {
+    console.error(err);
+    errBox.textContent = "حصلت مشكلة وإحنا بنسجل الطلب. جرب تاني، أو كلمنا على نفس الصفحة.";
+    errBox.hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "تأكيد الطلب";
+  }
+});
+
+/* ---------- boot ---------- */
+el("year").textContent = new Date().getFullYear();
+if (!configured) el("demo-banner").hidden = false;
+
+renderCart();
+loadProducts()
+  .then((list) => {
+    products = list;
+    renderProducts();
+    renderCart();
+    el("products-note").textContent = configured ? "" : "منتجات تجريبية للعرض";
+  })
+  .catch((err) => {
+    console.error(err);
+    el("grid").innerHTML = '<p class="muted">تعذر تحميل المنتجات. جرب تحديث الصفحة.</p>';
+  });

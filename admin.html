@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>لوحة الإدارة — تيميكا</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-name">تيميكا</span>
+    </a>
+    <div class="topbar-actions">
+      <span class="back">الإدارة</span>
+      <button id="signout" class="back" type="button" hidden style="background:none;border:0;cursor:pointer">خروج</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>لوحة الإدارة</h1>
+    <p>الموردين اللي سجلوا، منتجاتهم، والطلبات الجاية.</p>
+  </div>
+
+  <section id="setup-panel" class="panel" hidden>
+    <h2>سوبا بيز مش متظبط</h2>
+    <p class="hint">لوحة الإدارة محتاجة مشروع سوبا بيز. حط رابط المشروع والمفتاح العام في <code>config.js</code> الأول.</p>
+  </section>
+
+  <section id="signin-panel" class="panel" hidden>
+    <h2>دخول الإدارة</h2>
+    <p class="hint">هنبعتلك رابط دخول على إيميلك، مفيش كلمة سر.</p>
+    <form id="signin-form" class="form" novalidate>
+      <label>الإيميل
+        <input name="email" type="email" required placeholder="name@example.com" autocomplete="email">
+      </label>
+      <button id="signin-btn" class="btn primary" type="submit">ابعتلي رابط الدخول</button>
+      <p id="signin-msg" class="muted small center" hidden></p>
+    </form>
+  </section>
+
+  <section id="dashboard" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="orders" type="button">الطلبات</button>
+      <button class="tab" data-tab="suppliers" type="button">الموردين</button>
+      <button class="tab" data-tab="products" type="button">منتجات الموردين</button>
+    </div>
+    <div class="panel">
+      <div id="table-wrap"><p class="empty">بيتحمّل…</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap"><p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p></div>
+</footer>
+
+<script src="config.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

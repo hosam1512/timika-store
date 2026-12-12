@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تيميكا — متجر</title>
+<meta name="description" content="تيميكا: منتجات مختارة بتوصل لباب البيت. اختار، اطلب، وإحنا نتولى الباقي.">
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="demo-banner" class="demo-banner" hidden>
+  نسخة تجريبية: الطلبات بتتسجل على الجهاز ده لحد ما نربط قاعدة البيانات.
+</div>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-name">تيميكا</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="back" href="supplier.html">بيع معانا</a>
+      <button id="cart-btn" class="cart-btn" type="button" aria-label="السلة">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 6h15l-1.6 9H7.2L6 6Z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+      </svg>
+      <span id="cart-count" class="cart-count" hidden>0</span>
+    </button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">توصيل لكل مصر</p>
+      <h1>حاجات تستاهل،<br>بتوصل لبابك.</h1>
+      <p class="lede">منتجات مختارة بعناية، أسعار واضحة، والدفع عند الاستلام.</p>
+      <a class="cta" href="#products">اتفرج على المنتجات</a>
+    </div>
+  </section>
+
+  <section class="products-section" id="products">
+    <div class="wrap">
+      <div class="section-head">
+        <h2>المنتجات</h2>
+        <p id="products-note" class="muted"></p>
+      </div>
+      <div id="grid" class="grid" aria-busy="true">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        <div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust">
+    <div class="wrap trust-grid">
+      <div><strong>دفع عند الاستلام</strong><span>تدفع لما توصلك</span></div>
+      <div><strong>توصيل ٢–٥ أيام</strong><span>لكل محافظات مصر</span></div>
+      <div><strong>استبدال ١٤ يوم</strong><span>لو المنتج فيه مشكلة</span></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p>
+    <p class="muted small">أي إعادة نشر للمحتوى أو المنتجات لازم تكون بذكر المصدر.</p>
+  </div>
+</footer>
+
+<div id="overlay" class="overlay" hidden></div>
+
+<aside id="cart" class="drawer" aria-label="السلة" aria-hidden="true">
+  <header class="drawer-head">
+    <h2>السلة</h2>
+    <button id="cart-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
+  </header>
+  <div id="cart-items" class="cart-items"></div>
+  <footer class="drawer-foot">
+    <div class="row total-row"><span>الإجمالي</span><strong id="cart-total">0 ج.م</strong></div>
+    <button id="checkout-btn" class="btn primary" type="button">إتمام الطلب</button>
+  </footer>
+</aside>
+
+<div id="checkout" class="modal" aria-hidden="true" role="dialog" aria-labelledby="checkout-title">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2 id="checkout-title">بيانات التوصيل</h2>
+      <button id="checkout-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
+    </header>
+    <form id="order-form" class="form" novalidate>
+      <label>الاسم بالكامل
+        <input name="customer_name" type="text" autocomplete="name" required minlength="2" placeholder="مثال: أحمد محمد">
+      </label>
+      <label>رقم الموبايل
+        <input name="phone" type="tel" inputmode="tel" autocomplete="tel" required pattern="[0-9+\s-]{8,15}" placeholder="01xxxxxxxxx">
+      </label>
+      <label>المحافظة
+        <select name="city" required>
+          <option value="">اختار المحافظة</option>
+          <option>القاهرة</option><option>الجيزة</option><option>الإسكندرية</option>
+          <option>الدقهلية</option><option>الشرقية</option><option>المنوفية</option>
+          <option>أسيوط</option><option>أسوان</option><option>بورسعيد</option>
+          <option>السويس</option><option>الأقصر</option><option>طنطا</option>
+        </select>
+      </label>
+      <label>العنوان بالتفصيل
+        <textarea name="address" rows="3" required minlength="8" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة"></textarea>
+      </label>
+      <label>ملاحظات (اختياري)
+        <input name="notes" type="text" placeholder="أي حاجة تحب نقولها للمندوب">
+      </label>
+      <p id="form-error" class="form-error" hidden></p>
+      <button id="submit-order" class="btn primary" type="submit">تأكيد الطلب</button>
+      <p class="muted small center">الدفع عند الاستلام. مش هيتخصم منك حاجة دلوقتي.</p>
+    </form>
+  </div>
+</div>
+
+<div id="product" class="modal" aria-hidden="true" role="dialog" aria-labelledby="p-title">
+  <div class="modal-card">
+    <header class="modal-head">
+      <h2 id="p-title">المنتج</h2>
+      <button id="product-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
+    </header>
+    <div class="sheet-media"><img id="p-img" alt="" width="900" height="900"></div>
+    <p id="p-desc" class="muted" style="margin:0 0 14px"></p>
+    <div class="row">
+      <strong id="p-price" class="price" style="font-size:1.15rem"></strong>
+      <button id="p-add" class="btn primary" type="button" style="width:auto;padding:11px 20px">أضف للسلة</button>
+    </div>
+  </div>
+</div>
+
+<div id="done" class="modal" aria-hidden="true" role="dialog" aria-labelledby="done-title">
+  <div class="modal-card center">
+    <div class="check" aria-hidden="true">✓</div>
+    <h2 id="done-title">تم استلام طلبك</h2>
+    <p class="muted">رقم الطلب</p>
+    <p id="order-no" class="order-no">—</p>
+    <p class="muted small">هنكلمك على الرقم اللي كتبته لتأكيد العنوان وميعاد التوصيل.</p>
+    <button id="done-close" class="btn" type="button">تمام</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "watch-classic",
+    "name_ar": "ساعة كلاسيك بسوار جلد",
+    "description_ar": "ساعة بسيطة بسوار جلد طبيعي، مناسبة للشغل والخروج.",
+    "price": 1450,
+    "image": "assets/watch.jpg",
+    "active": true
+  },
+  {
+    "id": "earbuds-air",
+    "name_ar": "سماعة بلوتوث لاسلكية",
+    "description_ar": "سماعة خفيفة بعلبة شحن، بطارية تكفي اليوم كله.",
+    "price": 890,
+    "image": "assets/earbuds.jpg",
+    "active": true
+  },
+  {
+    "id": "backpack-leather",
+    "name_ar": "شنطة ظهر جلد",
+    "description_ar": "شنطة واسعة بجيوب للابتوب والأغراض اليومية.",
+    "price": 1250,
+    "image": "assets/backpack.jpg",
+    "active": true
+  },
+  {
+    "id": "tumbler-steel",
+    "name_ar": "كوب حراري ستانلس",
+    "description_ar": "بيحافظ على سخونة أو برودة المشروب لساعات.",
+    "price": 420,
+    "image": "assets/tumbler.jpg",
+    "active": true
+  },
+  {
+    "id": "lamp-desk",
+    "name_ar": "مصباح مكتب LED",
+    "description_ar": "إضاءة هادية بثلاث درجات، مريحة للعين وقت المذاكرة.",
+    "price": 650,
+    "image": "assets/lamp.jpg",
+    "active": true
+  }
+]

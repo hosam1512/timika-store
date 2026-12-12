@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بيع معانا — تيميكا</title>
+<meta name="description" content="سجل متجرك على تيميكا، ضيف منتجاتك، وإحنا نجيب لك الطلبات.">
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">ت</span>
+      <span class="brand-name">تيميكا</span>
+    </a>
+    <div class="topbar-actions">
+      <a class="back" href="index.html">رجوع للمتجر</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>بيع معانا</h1>
+    <p>سجل متجرك، ضيف منتجاتك، والطلبات بتوصلك من عندنا. إحنا بنجيب العميل، وانت بتجهز الطلب.</p>
+  </div>
+
+  <section id="form-panel" class="panel">
+    <h2>بيانات المتجر</h2>
+    <p class="hint">كل اللي محتاجينه دلوقتي بياناتك الأساسية. المراجعة بتاخد يوم عمل.</p>
+
+    <form id="supplier-form" class="form" novalidate>
+      <div class="two">
+        <label>اسم المتجر
+          <input name="store_name" type="text" required minlength="2" placeholder="مثال: نون ستور">
+        </label>
+        <label>اسم صاحب المتجر
+          <input name="owner_name" type="text" required minlength="2" placeholder="الاسم بالكامل">
+        </label>
+      </div>
+      <div class="two">
+        <label>رقم الموبايل
+          <input name="phone" type="tel" inputmode="tel" required pattern="[0-9+\s-]{8,15}" placeholder="01xxxxxxxxx">
+        </label>
+        <label>الإيميل (اختياري)
+          <input name="email" type="email" placeholder="name@example.com">
+        </label>
+      </div>
+      <div class="two">
+        <label>المحافظة
+          <select name="city" required>
+            <option value="">اختار المحافظة</option>
+            <option>القاهرة</option><option>الجيزة</option><option>الإسكندرية</option>
+            <option>الدقهلية</option><option>الشرقية</option><option>المنوفية</option>
+            <option>أسيوط</option><option>أسوان</option><option>بورسعيد</option>
+            <option>السويس</option><option>الأقصر</option><option>طنطا</option>
+          </select>
+        </label>
+        <label>نوع المنتجات
+          <select name="category" required>
+            <option value="">اختار النوع</option>
+            <option>إلكترونيات</option><option>أزياء</option><option>منزل ومطبخ</option>
+            <option>جمال وعناية</option><option>رياضة</option><option>أطفال</option>
+            <option>أخرى</option>
+          </select>
+        </label>
+      </div>
+      <label>نبذة عن المتجر
+        <textarea name="description" rows="3" placeholder="بتشحن منين؟ بتوصل في كام يوم؟ عندك كام منتج؟"></textarea>
+      </label>
+
+      <fieldset class="fieldset">
+        <legend>أول منتج (اختياري)</legend>
+        <p class="hint">لو عندك منتج جاهز، اكتبه هنا وهيتضاف لطلب التسجيل.</p>
+        <div class="form">
+          <div class="two">
+            <label>اسم المنتج
+              <input name="p_name" type="text" placeholder="مثال: تيشيرت قطن">
+            </label>
+            <label>السعر (ج.م)
+              <input name="p_price" type="number" min="0" step="1" inputmode="numeric" placeholder="350">
+            </label>
+          </div>
+          <label>لينك صورة المنتج
+            <input name="p_image" type="url" placeholder="https://...">
+          </label>
+        </div>
+      </fieldset>
+
+      <p id="supplier-error" class="form-error" hidden></p>
+      <button id="supplier-submit" class="btn primary" type="submit">إرسال طلب التسجيل</button>
+      <p class="muted small center">التسجيل مجاني. مفيش أي مبالغ مطلوبة دلوقتي.</p>
+    </form>
+  </section>
+
+  <section id="done-panel" class="panel" hidden>
+    <div class="check" aria-hidden="true">✓</div>
+    <h2 class="center">وصلنا طلبك</h2>
+    <p class="muted center" style="margin-top:0">رقم الطلب: <strong id="supplier-ref">—</strong></p>
+    <div class="note" id="done-summary"></div>
+    <p class="muted small">هنراجع بياناتك ونكلمك على الرقم اللي كتبته. لو فيه منتجات مرفقة، هتظهر في لوحة الإدارة كمنتجات مستنية موافقة.</p>
+    <a class="btn" href="index.html" style="display:block;text-align:center;text-decoration:none;margin-top:14px">رجوع للمتجر</a>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap"><p>© <span id="year">2026</span> تيميكا — كل الحقوق محفوظة.</p></div>
+</footer>
+
+<script src="config.js"></script>
+<script type="module" src="supplier.js"></script>
+</body>
+</html>
