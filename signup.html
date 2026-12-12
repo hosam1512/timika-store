@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حساب جديد — تيميكا</title>
+<meta name="theme-color" content="#faf8f6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=8">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">ت</span><span class="brand-name">تيميكا</span></a>
+    <div class="topbar-actions"><a class="back" href="index.html">رجوع للمتجر</a></div>
+  </div>
+</header>
+
+<main class="wrap auth-wrap">
+  <h1 class="auth-title">اعمل حساب</h1>
+  <p class="muted">بالحساب تقدر تتابع طلباتك وعنوانك في أي وقت.</p>
+
+  <form id="signup-form" class="form auth-card" novalidate>
+    <label>الاسم بالكامل<input name="name" autocomplete="name" required></label>
+    <label>الإيميل<input name="email" type="email" dir="ltr" autocomplete="email" required></label>
+    <label>الباسورد<input name="password" type="password" dir="ltr" autocomplete="new-password" minlength="6" required></label>
+    <label>رقم الموبايل<input name="phone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel"></label>
+    <label>المحافظة<input name="city" autocomplete="address-level1"></label>
+    <label>العنوان بالتفصيل<textarea name="address" rows="2" autocomplete="street-address"></textarea></label>
+    <button class="btn primary" type="submit" id="signup-btn">إنشاء الحساب</button>
+    <p id="auth-msg" class="form-msg" hidden></p>
+  </form>
+
+  <div class="auth-alt">
+    <button class="btn" type="button" id="google-btn">كمّل بجوجل</button>
+    <p class="muted small">عندك حساب؟ <a href="login.html">ادخل من هنا</a></p>
+  </div>
+</main>
+
+<script src="config.js?v=3"></script>
+<script type="module">
+import { initFirebase, arabicAuthError, saveProfile, firebaseReady } from "./auth-common.js?v=1";
+const msg = (t, bad) => { const m = document.getElementById("auth-msg"); m.hidden = false; m.textContent = t; m.className = "form-msg" + (bad ? " bad" : ""); };
+const fb = await initFirebase();
+if (!fb) { msg("الحسابات مش متظبطة على المتجر دلوقتي.", true); document.getElementById("signup-btn").disabled = true; }
+const { auth, db, authMod, fsMod } = fb || {};
+
+async function afterSignup(user, data) {
+  try { await saveProfile(fsMod, db, user, data); } catch (e) { console.warn(e); }
+  location.href = "account.html";
+}
+
+document.getElementById("signup-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const data = {
+    name: f.name.value.trim(),
+    phone: f.phone.value.trim(),
+    city: f.city.value.trim(),
+    address: f.address.value.trim(),
+  };
+  if (!data.name) { msg("اكتب اسمك.", true); return; }
+  const btn = document.getElementById("signup-btn");
+  btn.disabled = true; btn.textContent = "بنعمل الحساب…";
+  try {
+    const { createUserWithEmailAndPassword } = authMod;
+    const cred = await createUserWithEmailAndPassword(auth, f.email.value.trim(), f.password.value);
+    await afterSignup(cred.user, data);
+  } catch (err) {
+    msg(arabicAuthError(err), true);
+    btn.disabled = false; btn.textContent = "إنشاء الحساب";
+  }
+});
+
+document.getElementById("google-btn").addEventListener("click", async () => {
+  if (!fb) return;
+  try {
+    const { GoogleAuthProvider, signInWithPopup } = authMod;
+    const cred = await signInWithPopup(auth, new GoogleAuthProvider());
+    await afterSignup(cred.user, { name: cred.user.displayName || "" });
+  } catch (err) { msg(arabicAuthError(err), true); }
+});
+</script>
+</body>
+</html>

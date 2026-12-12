@@ -275,14 +275,14 @@ th{font-size:.75rem;color:var(--ink-soft);font-weight:600}
 /* ---------- فئات وصور متعددة ---------- */
 .chips {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  padding: 2px 2px 14px;
-  scrollbar-width: none;
+  padding: 2px 0 14px;
+  overflow: visible;
 }
-.chips::-webkit-scrollbar { display: none; }
 .chip {
   flex: 0 0 auto;
+  white-space: nowrap;
   border: 1px solid #e2dcd4;
   background: #fff;
   color: #4a443d;
@@ -382,3 +382,28 @@ th{font-size:.75rem;color:var(--ink-soft);font-weight:600}
   max-height: 240px;
   overflow: auto;
 }
+
+/* ---------- صفحات الحساب ---------- */
+.auth-wrap { padding: 26px 18px 60px; max-width: 520px; }
+.auth-title { font-size: 1.5rem; margin: 6px 0 6px; }
+.auth-h2 { font-size: 1rem; margin: 0 0 12px; }
+.auth-card {
+  background: #fff;
+  border: 1px solid #e6e0d8;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 16px 0;
+}
+.auth-card .form { margin: 0; }
+.auth-alt { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-top: 6px; }
+.form-msg { margin: 10px 0 0; font-size: .85rem; color: #1f6f4a; }
+.form-msg.bad { color: #b3352b; }
+.order-card {
+  border: 1px solid #eee7de;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: #fffdfb;
+}
+.order-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.order-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: .85rem; color: #6b645c; }

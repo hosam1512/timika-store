@@ -414,6 +414,10 @@ el("order-form").addEventListener("submit", async (e) => {
       localStorage.setItem("timika_orders", JSON.stringify(all));
     }
 
+    // نسجّل الطلب في حساب العميل كمان (لو داخل بحسابه)
+    try { await recordCustomerOrder(order); }
+    catch (fbErr) { console.warn("تعذر تسجيل الطلب في حساب العميل:", fbErr); }
+
     el("order-no").textContent = order.order_no;
     cart = [];
     saveCart();
@@ -435,12 +439,83 @@ el("order-form").addEventListener("submit", async (e) => {
   }
 });
 
+
+/* ---------- حساب العميل (فايربيز) ---------- */
+let fbCache = null;
+let currentUser = null;
+
+async function firebaseSession() {
+  if (fbCache) return fbCache;
+  try {
+    const mod = await import("./auth-common.js?v=1");
+    const fb = await mod.initFirebase();
+    if (!fb) return null;
+    fbCache = fb;
+    fb.authMod.onAuthStateChanged(fb.auth, (u) => {
+      currentUser = u;
+      if (u) prefillCheckout();
+    });
+    return fb;
+  } catch (err) {
+    console.warn("تعذر تشغيل حسابات فايربيز:", err);
+    return null;
+  }
+}
+
+async function prefillCheckout() {
+  if (!currentUser || !fbCache) return;
+  try {
+    const mod = await import("./auth-common.js?v=1");
+    const p = await mod.loadProfile(fbCache.fsMod, fbCache.db, currentUser);
+    if (!p) return;
+    const form = document.querySelector('#checkout form');
+    if (!form) return;
+    const setIfEmpty = (name, val) => {
+      const f = form.querySelector(`[name=${name}]`);
+      if (f && !f.value && val) {
+        f.value = val;
+        f.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    };
+    setIfEmpty("customer_name", p.name);
+    setIfEmpty("phone", p.phone);
+    setIfEmpty("city", p.city);
+    setIfEmpty("address", p.address);
+  } catch (err) {
+    console.warn(err);
+  }
+}
+
+async function recordCustomerOrder(order) {
+  const fb = await firebaseSession();
+  if (!fb || !currentUser) return false;
+  const { collection, addDoc, serverTimestamp } = fb.fsMod;
+  await addDoc(collection(fb.db, "orders"), {
+    uid: currentUser.uid,
+    email: currentUser.email || "",
+    order_no: order.order_no,
+    customer_name: order.customer_name,
+    phone: order.phone,
+    city: order.city,
+    address: order.address,
+    notes: order.notes || "",
+    items: order.items,
+    total: order.total,
+    cod_fee: order.cod_fee || 0,
+    method: order.method,
+    status: "new",
+    created_at: serverTimestamp(),
+  });
+  return true;
+}
+
 /* ---------- boot ---------- */
 el("year").textContent = new Date().getFullYear();
 if (!configured) el("demo-banner").hidden = false;
 
 renderCart();
 loadSettings();
+firebaseSession();
 loadProducts()
   .then((list) => {
     products = list;
