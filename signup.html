@@ -41,7 +41,7 @@
 
 <script src="config.js?v=3"></script>
 <script type="module">
-import { initFirebase, arabicAuthError, saveProfile, firebaseReady } from "./auth-common.js?v=1";
+import { initFirebase, arabicAuthError, saveProfile, firebaseReady } from "./auth-common.js?v=2";
 const msg = (t, bad) => { const m = document.getElementById("auth-msg"); m.hidden = false; m.textContent = t; m.className = "form-msg" + (bad ? " bad" : ""); };
 const fb = await initFirebase();
 if (!fb) { msg("الحسابات مش متظبطة على المتجر دلوقتي.", true); document.getElementById("signup-btn").disabled = true; }

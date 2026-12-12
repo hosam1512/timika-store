@@ -447,7 +447,7 @@ let currentUser = null;
 async function firebaseSession() {
   if (fbCache) return fbCache;
   try {
-    const mod = await import("./auth-common.js?v=1");
+    const mod = await import("./auth-common.js?v=2");
     const fb = await mod.initFirebase();
     if (!fb) return null;
     fbCache = fb;
@@ -465,7 +465,7 @@ async function firebaseSession() {
 async function prefillCheckout() {
   if (!currentUser || !fbCache) return;
   try {
-    const mod = await import("./auth-common.js?v=1");
+    const mod = await import("./auth-common.js?v=2");
     const p = await mod.loadProfile(fbCache.fsMod, fbCache.db, currentUser);
     if (!p) return;
     const form = document.querySelector('#checkout form');

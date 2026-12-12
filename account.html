@@ -47,7 +47,7 @@
 
 <script src="config.js?v=3"></script>
 <script type="module">
-import { initFirebase, loadProfile, saveProfile, arabicAuthError } from "./auth-common.js?v=1";
+import { initFirebase, loadProfile, saveProfile, arabicAuthError } from "./auth-common.js?v=2";
 const STATUS = { new: "جديد", confirmed: "متأكد", shipped: "اتشحن", delivered: "اتسلم", cancelled: "ملغي" };
 const money = new Intl.NumberFormat("en-EG", { maximumFractionDigits: 0 });
 const price = (n) => `${money.format(Number(n) || 0)} ج.م`;
