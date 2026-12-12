@@ -15,6 +15,35 @@ const STATUS = {
   cancelled: "ملغي",
 };
 
+const CATEGORIES = {
+  home: "المنزل",
+  electronics: "إلكترونيات",
+  beauty: "الجمال",
+  kids: "الأطفال",
+  clothing: "ملابس",
+};
+
+// تحويل أي اسم فئة (عربي أو إنجليزي) للكود اللي بنخزنه
+function normCategory(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s) return null;
+  if (CATEGORIES[s]) return s;
+  const ar = {
+    "المنزل": "home", "منزل": "home", "أدوات منزلية": "home", "ادوات منزلية": "home", "home": "home",
+    "إلكترونيات": "electronics", "الكترونيات": "electronics", "electronics": "electronics", "تكنولوجيا": "electronics",
+    "الجمال": "beauty", "جمال": "beauty", "بيوتي": "beauty", "beauty": "beauty", "العناية": "beauty", "عناية": "beauty",
+    "الأطفال": "kids", "اطفال": "kids", "kids": "kids", "ألعاب": "kids", "العاب": "kids",
+    "ملابس": "clothing", "clothing": "clothing", "أزياء": "clothing", "ازياء": "clothing", "clothes": "clothing",
+  };
+  return ar[s] || null;
+}
+
+function imagesOf(p) {
+  const arr = Array.isArray(p && p.images) ? p.images.filter(Boolean) : [];
+  if (arr.length) return arr;
+  return p && p.image_url ? [p.image_url] : [];
+}
+
 async function getDb() {
   if (db) return db;
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
@@ -72,12 +101,14 @@ const views = {
     const client = await getDb();
     const { data, error } = await client
       .from("products")
-      .select("id,name_ar,price,cost,stock,image_url,active")
+      .select("id,name_ar,price,cost,stock,image_url,images,category,code,active")
       .order("sort_order", { ascending: true })
       .limit(100);
     if (error) throw error;
     const rows = (data || []).map((p) => [
-      escapeHtml(p.name_ar),
+      escapeHtml(p.name_ar) + (p.code ? `<br><span class="muted small" dir="ltr">${escapeHtml(p.code)}</span>` : ""),
+      p.category ? escapeHtml(CATEGORIES[p.category] || p.category) : '<span class="muted">بدون</span>',
+      String(imagesOf(p).length) + " صورة",
       p.stock === null || p.stock === undefined ? '<span class="muted">مش متتبع</span>' : p.stock,
       price(p.cost),
       price(p.price),
@@ -93,7 +124,18 @@ const views = {
         <span id="csv-result" class="muted small"></span>
       </div>
       <p class="muted small">الملف: الأعمدة name, price, cost, category, image — سطر لكل منتج.</p>
-      ${table(["المنتج", "المخزون", "التكلفة", "السعر", "المكسب", ""], rows, "مفيش منتجات.")}
+      ${table(["المنتج", "الفئة", "الصور", "المخزون", "التكلفة", "السعر", "المكسب", ""], rows, "مفيش منتجات.")}
+      <div class="import-box">
+        <h3>استيراد دفعة منتجات (JSON + صور)</h3>
+        <p class="muted small">
+          ملف JSON فيه لستة منتجات، وصور بأسماء بتبدأ بكود المنتج. الاستيراد بيحدّث المنتج لو الكود موجود،
+          وبيسيب الصور القديمة لو مفيش صور جديدة للكود ده.
+        </p>
+        <label>ملف JSON<input type="file" id="json-input" accept=".json,application/json"></label>
+        <label>صور المنتجات (تقدر تختار كل الصور مرة واحدة)<input type="file" id="images-input" accept="image/*" multiple></label>
+        <button class="btn primary" type="button" id="run-import">ابدأ الاستيراد</button>
+        <pre id="import-log" class="import-log" hidden></pre>
+      </div>
       <div id="product-form-wrap"></div>`;
   },
 
@@ -205,6 +247,7 @@ function wireTab(tab) {
     });
     el("add-product").addEventListener("click", () => openProductForm(null));
     el("csv-input").addEventListener("change", importCsv);
+    el("run-import").addEventListener("click", runImport);
   }
 
   if (tab === "settings") {
@@ -227,15 +270,25 @@ function wireTab(tab) {
 
 async function openProductForm(id) {
   const client = await getDb();
-  let p = { name_ar: "", price: "", cost: "", image_url: "", active: true, stock: null, short_desc: "", long_desc: "", delivery_days: 3 };
+  let p = { name_ar: "", price: "", cost: "", image_url: "", images: [], category: null, code: "", active: true, stock: null, short_desc: "", long_desc: "", delivery_days: 3 };
   if (id) {
     const { data } = await client.from("products").select("*").eq("id", id).single();
     if (data) p = data;
   }
+  let gallery = imagesOf(p);
   const wrap = el("product-form-wrap");
   wrap.innerHTML = `
-    <form id="product-form" class="form" style="max-width:520px;margin-top:18px">
+    <form id="product-form" class="form" style="max-width:560px;margin-top:18px">
       <h3 style="margin:0;font-size:.95rem">${id ? "تعديل منتج" : "منتج جديد"}</h3>
+      <div class="two">
+        <label>كود المنتج (كود المورد)<input name="code" dir="ltr" value="${escapeHtml(p.code || "")}"></label>
+        <label>الفئة
+          <select name="category">
+            <option value="">بدون فئة</option>
+            ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}"${p.category === k ? " selected" : ""}>${v}</option>`).join("")}
+          </select>
+        </label>
+      </div>
       <label>اسم المنتج<input name="name_ar" value="${escapeHtml(p.name_ar)}" required></label>
       <label>وصف قصير (بيظهر تحت الاسم)<input name="short_desc" value="${escapeHtml(p.short_desc || "")}"></label>
       <label>وصف طويل (بيظهر في صفحة المنتج)<textarea name="long_desc" rows="3">${escapeHtml(p.long_desc || "")}</textarea></label>
@@ -247,10 +300,11 @@ async function openProductForm(id) {
         <label>المخزون (سيبه فاضي لو مش متتبع)<input name="stock" type="number" min="0" step="1" value="${p.stock ?? ""}"></label>
         <label>مدة التوصيل (أيام)<input name="delivery_days" type="number" min="0" step="1" value="${p.delivery_days ?? 3}"></label>
       </div>
-      <label>صورة المنتج
-        <input type="file" id="image-file" accept="image/*">
+      <label>صور المنتج (تقدر تختار كذا صورة مرة واحدة)
+        <input type="file" id="image-file" accept="image/*" multiple>
       </label>
-      <p class="muted small" id="image-status">${p.image_url ? "فيه صورة محفوظة" : "مفيش صورة لسه"}</p>
+      <p class="muted small" id="image-status">${gallery.length ? gallery.length + " صورة محفوظة" : "مفيش صور لسه"}</p>
+      <div id="gallery" class="gallery"></div>
       <label>أو لينك صورة<input name="image_url" dir="ltr" value="${escapeHtml(p.image_url || "")}"></label>
       <div style="display:flex;gap:8px">
         <button class="btn primary" type="submit">حفظ</button>
@@ -260,30 +314,50 @@ async function openProductForm(id) {
       <p id="product-msg" class="muted small" hidden></p>
     </form>`;
 
+  function renderGallery() {
+    const box = el("gallery");
+    if (!box) return;
+    box.innerHTML = gallery.map((u, i) => `
+      <figure class="thumb">
+        <img src="${escapeHtml(u)}" alt="" loading="lazy">
+        ${i === 0 ? '<span class="thumb-tag">الرئيسية</span>' : ""}
+        <button type="button" class="thumb-rm" data-rm="${escapeHtml(u)}" aria-label="شيل الصورة">✕</button>
+      </figure>`).join("");
+    box.querySelectorAll("[data-rm]").forEach((b) => {
+      b.addEventListener("click", () => {
+        gallery = gallery.filter((u) => u !== b.dataset.rm);
+        el("image-status").textContent = gallery.length ? gallery.length + " صورة" : "مفيش صور";
+        renderGallery();
+      });
+    });
+  }
+  renderGallery();
+
   el("cancel-product").addEventListener("click", () => { wrap.innerHTML = ""; });
 
-  let uploadedUrl = p.image_url || "";
   el("image-file").addEventListener("change", async (ev) => {
-    const file = ev.target.files[0];
-    if (!file) return;
+    const files = [...ev.target.files];
+    if (!files.length) return;
     const status = el("image-status");
-    status.textContent = "بيرفع…";
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await client.storage.from("product-images").upload(path, file, {
-      cacheControl: "3600",
-      upsert: false,
-      contentType: file.type || "image/jpeg",
-    });
-    if (error) {
-      status.textContent = "تعذر الرفع: " + error.message;
-      return;
+    let done = 0;
+    for (const file of files) {
+      status.textContent = `بيرفع ${done + 1} من ${files.length}…`;
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+      const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await client.storage.from("product-images").upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "image/jpeg",
+      });
+      if (error) { status.textContent = "تعذر الرفع: " + error.message; return; }
+      const { data } = client.storage.from("product-images").getPublicUrl(path);
+      gallery.push(data.publicUrl);
+      done++;
+      renderGallery();
     }
-    const { data } = client.storage.from("product-images").getPublicUrl(path);
-    uploadedUrl = data.publicUrl;
-    el("product-form").image_url.value = uploadedUrl;
-    status.textContent = "اترفعت ✓";
+    status.textContent = `${gallery.length} صورة جاهزة — متنساش تضغط حفظ`;
   });
+
   if (id) {
     el("del-product").addEventListener("click", async () => {
       if (!confirm("تحذف المنتج ده؟")) return;
@@ -296,7 +370,11 @@ async function openProductForm(id) {
     e.preventDefault();
     const f = e.target;
     const stockRaw = f.stock.value.trim();
+    const linkUrl = f.image_url.value.trim();
+    if (linkUrl && !gallery.includes(linkUrl)) gallery.unshift(linkUrl);
     const payload = {
+      code: f.code.value.trim() || null,
+      category: normCategory(f.category.value),
       name_ar: f.name_ar.value.trim(),
       short_desc: f.short_desc.value.trim() || null,
       long_desc: f.long_desc.value.trim() || null,
@@ -304,7 +382,8 @@ async function openProductForm(id) {
       price: Number(f.price.value) || 0,
       stock: stockRaw === "" ? null : Number(stockRaw),
       delivery_days: Number(f.delivery_days.value) || 3,
-      image_url: (f.image_url.value.trim() || uploadedUrl) || null,
+      images: gallery,
+      image_url: gallery[0] || null,
       active: true,
     };
     const q = id
@@ -346,6 +425,106 @@ async function importCsv(e) {
   const { error } = await client.from("products").insert(rows);
   if (error) { out.textContent = "تعذر الاستيراد: " + error.message; return; }
   out.textContent = `اتضاف ${rows.length} منتج.`;
+  renderTab("products");
+}
+
+function pickField(obj, keys) {
+  for (const k of keys) {
+    if (obj && obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k];
+  }
+  return null;
+}
+
+async function runImport() {
+  const log = el("import-log");
+  log.hidden = false;
+  log.textContent = "";
+  const say = (m) => { log.textContent += m + "\n"; };
+  const jsonFile = el("json-input").files[0];
+  if (!jsonFile) { say("اختار ملف JSON الأول."); return; }
+  let raw;
+  try { raw = JSON.parse(await jsonFile.text()); }
+  catch (err) { say("الملف مش JSON صالح: " + err.message); return; }
+  const list = Array.isArray(raw) ? raw : (raw.products || raw.items || raw.data || []);
+  if (!Array.isArray(list) || !list.length) { say("مفيش منتجات في الملف."); return; }
+
+  const client = await getDb();
+  const btn = el("run-import");
+  btn.disabled = true;
+  const files = [...el("images-input").files].sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+  const items = list.map((r) => {
+    const stockRaw = pickField(r, ["stock", "quantity", "qty", "available"]);
+    return {
+      code: String(pickField(r, ["code", "sku", "product_code", "id"]) || "").trim(),
+      name_ar: String(pickField(r, ["name_ar", "name", "title", "arabic_name", "product_name"]) || "").trim(),
+      category: normCategory(pickField(r, ["category", "cat", "type", "category_ar", "الفئة"])),
+      cost: Number(pickField(r, ["cost", "cost_price", "purchase_price", "supplier_price"]) || 0),
+      price: Number(pickField(r, ["price", "selling_price", "sale_price", "sell_price", "price_egp"]) || 0),
+      stock: stockRaw === null ? null : Number(stockRaw),
+      long_desc: pickField(r, ["description_ar", "description", "long_desc", "long_description", "desc", "details"]),
+      short_desc: pickField(r, ["short_desc", "short_description", "summary"]),
+      images: [],
+    };
+  }).filter((it) => it.name_ar);
+
+  say(`الملف فيه ${list.length} سطر، ${items.length} منهم باسم صالح، و${files.length} صورة.`);
+  const noPrice = items.filter((it) => !(it.price > 0)).map((it) => it.code || it.name_ar);
+  if (noPrice.length) say("منتجات من غير سعر بيع (هتتدخل بسعر صفر، راجعها): " + noPrice.join(", "));
+
+  // توزيع الصور على المنتجات بكود المنتج في أول اسم الملف
+  const byCode = items.filter((it) => it.code).slice().sort((a, b) => b.code.length - a.code.length);
+  let uploaded = 0, unmatched = [];
+  for (const file of files) {
+    const base = file.name.replace(/\.[^.]+$/, "");
+    const owner = byCode.find((it) => base === it.code || base.startsWith(it.code + "-") || base.startsWith(it.code + "_") || base.startsWith(it.code + " "));
+    if (!owner) { unmatched.push(file.name); continue; }
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().slice(0, 5);
+    const path = `products/${owner.code}/${uploaded + 1}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const { error } = await client.storage.from("product-images").upload(path, file, {
+      cacheControl: "3600", upsert: false, contentType: file.type || "image/jpeg",
+    });
+    if (error) { say(`تعذر رفع ${file.name}: ${error.message}`); continue; }
+    const { data } = client.storage.from("product-images").getPublicUrl(path);
+    owner.images.push(data.publicUrl);
+    uploaded++;
+  }
+  if (unmatched.length) say("صور ملقيتلهاش كود مطابق: " + unmatched.join(", "));
+
+  let created = 0, updated = 0, failed = 0;
+  for (const it of items) {
+    const payload = {
+      name_ar: it.name_ar,
+      code: it.code || null,
+      category: it.category,
+      cost: it.cost,
+      price: it.price,
+      stock: Number.isFinite(it.stock) ? it.stock : null,
+      long_desc: it.long_desc,
+      short_desc: it.short_desc,
+      active: true,
+    };
+    let existing = null;
+    if (it.code) {
+      const { data } = await client.from("products").select("id,images,image_url").eq("code", it.code).limit(1);
+      existing = data && data[0];
+    }
+    if (it.images.length) {
+      payload.images = it.images;
+      payload.image_url = it.images[0];
+    } else if (existing) {
+      payload.images = existing.images || [];
+      payload.image_url = existing.image_url;
+    }
+    const q = existing
+      ? client.from("products").update(payload).eq("id", existing.id)
+      : client.from("products").insert(payload);
+    const { error } = await q;
+    if (error) { failed++; say(`تعذر ${existing ? "تحديث" : "إضافة"} ${it.name_ar}: ${error.message}`); }
+    else if (existing) updated++; else created++;
+  }
+  say(`خلصنا: ${created} جديد، ${updated} اتحدّث، ${failed} فشل، ${uploaded} صورة اترفعت.`);
+  btn.disabled = false;
   renderTab("products");
 }
 

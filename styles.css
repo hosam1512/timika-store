@@ -271,3 +271,114 @@ th{font-size:.75rem;color:var(--ink-soft);font-weight:600}
 .plain-list{margin:0;padding-inline-start:18px;font-size:.88rem;color:var(--ink-soft);line-height:1.7}
 .lookup-result{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .lookup-result .row{padding:7px 0;font-size:.9rem}
+
+/* ---------- فئات وصور متعددة ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 14px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: 0 0 auto;
+  border: 1px solid #e2dcd4;
+  background: #fff;
+  color: #4a443d;
+  border-radius: 999px;
+  padding: 8px 15px;
+  font-family: inherit;
+  font-size: .86rem;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.chip:hover { border-color: #c9bfb2; }
+.chip.active {
+  background: #1f1d1a;
+  border-color: #1f1d1a;
+  color: #fff;
+}
+.p-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 0 4px;
+  scrollbar-width: none;
+}
+.p-thumbs::-webkit-scrollbar { display: none; }
+.p-thumb {
+  flex: 0 0 auto;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f4f1ed;
+  cursor: pointer;
+}
+.p-thumb.active { border-color: #1f1d1a; }
+.p-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.gallery .thumb {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f4f1ed;
+}
+.gallery .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-tag {
+  position: absolute;
+  inset-inline-start: 4px;
+  bottom: 4px;
+  background: rgba(31,29,26,.82);
+  color: #fff;
+  font-size: .62rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.thumb-rm {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(31,29,26,.78);
+  color: #fff;
+  font-size: .7rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.import-box {
+  margin-top: 26px;
+  padding: 16px;
+  border: 1px solid #e6e0d8;
+  border-radius: 14px;
+  background: #fffdfb;
+  max-width: 640px;
+}
+.import-box h3 { margin: 0 0 6px; font-size: .95rem; }
+.import-box label { display: block; margin: 10px 0; font-size: .85rem; }
+.import-log {
+  margin: 12px 0 0;
+  padding: 10px;
+  background: #1f1d1a;
+  color: #f4f1ed;
+  border-radius: 10px;
+  font-size: .76rem;
+  direction: rtl;
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+}

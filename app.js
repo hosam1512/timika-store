@@ -37,7 +37,7 @@ async function loadProducts() {
       const client = await getDb();
       const { data, error } = await client
         .from("products")
-        .select("id,name_ar,description_ar,short_desc,long_desc,price,image_url,stock,delivery_days")
+        .select("id,name_ar,description_ar,short_desc,long_desc,price,image_url,images,category,stock,delivery_days")
         .eq("active", true)
         .order("sort_order", { ascending: true });
       if (error) throw error;
@@ -50,6 +50,8 @@ async function loadProducts() {
           long_desc: p.long_desc,
           price: p.price,
           image: p.image_url,
+          images: Array.isArray(p.images) && p.images.length ? p.images : (p.image_url ? [p.image_url] : []),
+          category: p.category || null,
           stock: p.stock,
           delivery_days: p.delivery_days,
         }));
@@ -62,20 +64,48 @@ async function loadProducts() {
   return (await res.json()).filter((p) => p.active !== false);
 }
 
+const CATEGORIES = {
+  home: "المنزل",
+  electronics: "إلكترونيات",
+  beauty: "الجمال",
+  kids: "الأطفال",
+  clothing: "ملابس",
+};
+let activeCat = "all";
+
+function renderChips() {
+  const bar = el("cat-bar");
+  if (!bar) return;
+  bar.innerHTML =
+    `<button class="chip${activeCat === "all" ? " active" : ""}" type="button" data-cat="all">الكل</button>` +
+    Object.entries(CATEGORIES)
+      .map(([k, v]) => `<button class="chip${activeCat === k ? " active" : ""}" type="button" data-cat="${k}">${v}</button>`)
+      .join("");
+  bar.hidden = false;
+  bar.querySelectorAll(".chip").forEach((b) => {
+    b.addEventListener("click", () => {
+      activeCat = b.dataset.cat;
+      renderChips();
+      renderProducts();
+    });
+  });
+}
+
 function renderProducts() {
   const grid = el("grid");
   grid.setAttribute("aria-busy", "false");
   grid.innerHTML = "";
-  if (!products.length) {
-    grid.innerHTML = '<p class="muted">مفيش منتجات معروضة دلوقتي.</p>';
+  const list = activeCat === "all" ? products : products.filter((p) => p.category === activeCat);
+  if (!list.length) {
+    grid.innerHTML = '<p class="muted">مفيش منتجات في القسم ده دلوقتي.</p>';
     return;
   }
-  for (const p of products) {
+  for (const p of list) {
     const card = document.createElement("article");
     card.className = "card";
     card.innerHTML = `
       <div class="card-media">
-        <img src="${p.image}" alt="${escapeHtml(p.name_ar)}" loading="lazy" width="900" height="900">
+        <img src="${p.image || (p.images && p.images[0]) || ""}" alt="${escapeHtml(p.name_ar)}" loading="lazy" width="900" height="900">
       </div>
       <div class="card-body">
         <h3 class="card-title">${escapeHtml(p.name_ar)}</h3>
@@ -193,12 +223,24 @@ function openProduct(id) {
   if (!p) return;
   sheetProduct = p;
   el("p-title").textContent = p.name_ar;
-  el("p-img").src = p.image;
+  const gal = Array.isArray(p.images) && p.images.length ? p.images : (p.image ? [p.image] : []);
+  el("p-img").src = gal[0] || p.image || "";
   el("p-img").alt = p.name_ar;
+  const thumbs = el("p-thumbs");
+  if (thumbs) {
+    thumbs.innerHTML = gal.map((u, i) => `<button class="p-thumb${i === 0 ? " active" : ""}" type="button" data-img="${escapeHtml(u)}"><img src="${escapeHtml(u)}" alt="" loading="lazy"></button>`).join("");
+    thumbs.hidden = gal.length < 2;
+    thumbs.querySelectorAll("[data-img]").forEach((b) => {
+      b.addEventListener("click", () => {
+        el("p-img").src = b.dataset.img;
+        thumbs.querySelectorAll(".p-thumb").forEach((x) => x.classList.toggle("active", x === b));
+      });
+    });
+  }
   el("p-desc").textContent = p.long_desc || p.description_ar || "";
   el("p-price").textContent = price(p.price);
   const stockLine = p.stock === null || p.stock === undefined
-    ? ""
+    ? "متوفر"
     : (p.stock > 0 ? `متوفر: ${p.stock}` : "خلص من المخزون");
   el("p-stock").textContent = stockLine;
   el("p-stock").hidden = stockLine === "";
@@ -402,6 +444,7 @@ loadSettings();
 loadProducts()
   .then((list) => {
     products = list;
+    renderChips();
     renderProducts();
     renderCart();
     el("products-note").textContent = configured ? "" : "منتجات تجريبية للعرض";

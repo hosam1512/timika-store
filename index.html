@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -51,6 +51,7 @@
         <h2>المنتجات</h2>
         <p id="products-note" class="muted"></p>
       </div>
+      <div id="cat-bar" class="chips" hidden></div>
       <div id="grid" class="grid" aria-busy="true">
         <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
         <div class="skeleton"></div><div class="skeleton"></div>
@@ -165,6 +166,7 @@
       <button id="product-close" class="icon-btn" type="button" aria-label="إغلاق">✕</button>
     </header>
     <div class="sheet-media"><img id="p-img" alt="" width="900" height="900"></div>
+    <div id="p-thumbs" class="p-thumbs" hidden></div>
     <p id="p-desc" class="muted" style="margin:0 0 8px"></p>
     <p id="p-stock" class="stock-line" hidden></p>
     <p id="p-delivery" class="muted small" style="margin:0 0 14px"></p>
@@ -187,6 +189,6 @@
 </div>
 
 <script src="config.js?v=2"></script>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
